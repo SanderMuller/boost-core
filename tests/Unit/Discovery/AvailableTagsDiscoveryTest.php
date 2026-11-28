@@ -13,21 +13,7 @@ function tagDiscoveryFixture(callable $body): void
     try {
         $body($vendorDir);
     } finally {
-        if (! is_dir($vendorDir)) {
-            return;
-        }
-
-        $iter = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($vendorDir, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST,
-        );
-        /** @var SplFileInfo $f */
-        foreach ($iter as $f) {
-            $path = $f->getPathname();
-            $f->isDir() ? @rmdir($path) : @unlink($path);
-        }
-
-        @rmdir($vendorDir);
+        cleanupTestDir($vendorDir);
     }
 }
 

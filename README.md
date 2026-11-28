@@ -335,7 +335,8 @@ token, resolved into the emitted file, or via the rendered `## Project Conventio
 block in `AGENTS.md`. `boost validate --strict` hard-fails CI on a leaked token.
 
 **See [the conventions docs](https://sandermuller.github.io/boost-core/guide/conventions)** for the full reference:
-inline tokens, the paired visible-default form, observability, legacy-ref
+inline tokens, the paired visible-default form, per-developer values
+(`boost.local.json` and a user-level file), observability, legacy-ref
 migration, and migrating vendor skills.
 
 ## File ownership

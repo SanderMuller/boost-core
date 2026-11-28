@@ -4,6 +4,7 @@ use Composer\Console\Application as ComposerApplication;
 use SanderMuller\BoostCore\Commands\ValidateCommand;
 use SanderMuller\BoostCore\Sync\InstalledPackages;
 use SanderMuller\BoostCore\Sync\PackageInfo;
+use SanderMuller\BoostCore\Tests\Doubles\LocalConventionsSandbox;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -292,4 +293,29 @@ it('dependency check: a well-formed subagent: require is not an error', function
     } finally {
         validateCleanup($dir);
     }
+});
+
+// ============================================================================
+// Per-developer conventions layer (boost.local.json + user file).
+// ============================================================================
+
+it('local conventions: reports loaded files, ignored values and local slots without a default, and never fails --strict', function (): void {
+    $box = new LocalConventionsSandbox();
+    $local = $box->writeLocal('{"local": {"server": 5}, "jira": {"project_key": "XYZ"}}');
+
+    $result = runValidateWithPackages(
+        $box->root,
+        $box->packages(),
+        ['--strict' => true],
+        ['verbosity' => OutputInterface::VERBOSITY_VERBOSE],
+    );
+    $display = preg_replace('/\s+/', ' ', $result['display']) ?? '';
+
+    expect($result['exit'])->toBe(0)
+        ->and($display)->toContain('per-developer conventions loaded from ' . $local)
+        ->and($display)->toContain('slot is not marked `"local": true`')
+        ->and($display)->toContain('the local value is ignored')
+        ->and($display)->toContain('local.port')
+        ->and($display)->toContain('has no schema `default`')
+        ->and($display)->not->toContain('local.server: slot is marked');
 });

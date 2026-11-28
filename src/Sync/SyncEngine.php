@@ -21,6 +21,7 @@ use SanderMuller\BoostCore\Contracts\SkillRenderer;
 use SanderMuller\BoostCore\Conventions\ConventionsPass;
 use SanderMuller\BoostCore\Conventions\Diagnostic;
 use SanderMuller\BoostCore\Conventions\KeepReason;
+use SanderMuller\BoostCore\Conventions\LocalConventionsLoader;
 use SanderMuller\BoostCore\Discovery\DiscoveredEmitter;
 use SanderMuller\BoostCore\Discovery\DiscoveredVendor;
 use SanderMuller\BoostCore\Discovery\EmitterDiscovery;
@@ -657,9 +658,12 @@ final readonly class SyncEngine
         // `.boost/`. Resolution mirrors the loader (which already resolved + loaded
         // the same path), so it can't be ambiguous here; default to root defensively.
         try {
-            $inConfigDir = BoostConfigPath::resolve($projectRoot, $this->configFile)->inConfigDir;
+            $resolvedConfigPath = BoostConfigPath::resolve($projectRoot, $this->configFile);
+            $inConfigDir = $resolvedConfigPath->inConfigDir;
+            $configPath = $resolvedConfigPath->path;
         } catch (AmbiguousBoostConfigException) {
             $inConfigDir = false;
+            $configPath = $projectRoot . '/' . BoostConfigPath::ROOT;
         }
 
         $config = $this->injectedVendorMerger->mergeExtraRenderers($config, $extraSkillRenderers);
@@ -706,7 +710,8 @@ final readonly class SyncEngine
         // needs the rendered `## Project Conventions` block (a legacy `$.slot`
         // ref or an unresolved/errored token); $conventionsErrors are
         // render-class token errors (fail --check, keep the block).
-        $conventionsPass = ConventionsPass::build($this->installedPackages, $config);
+        $gitignoreManaged = $config->manageGitignore && getenv(Env::SKIP_GITIGNORE) === false;
+        $conventionsPass = ConventionsPass::build($this->installedPackages, $config, (new LocalConventionsLoader())->loadFor($configPath, $gitignoreManaged));
         $skillInline = $conventionsPass->inlineSkills($resolvedSkills);
         $resolvedSkills = $skillInline['skills'];
         /** @var list<Diagnostic> $conventionsDiagnostics */
@@ -721,8 +726,6 @@ final readonly class SyncEngine
             packages: $this->installedPackages,
             config: $config,
         );
-
-        $gitignoreManaged = $config->manageGitignore && getenv(Env::SKIP_GITIGNORE) === false;
 
         // Build the stale-OTHER-layout-manifest advisory (a prior root↔.config
         // migration) NOW, BEFORE writeSyncManifest prunes it — so it reports
@@ -837,7 +840,7 @@ final readonly class SyncEngine
         );
 
         $gitignoreWrite = $gitignoreManaged
-            ? $this->updateGitignore($projectRoot, $config, $checkOnly, array_keys($wrapperEmits['paths']), $willWriteManifest, $inConfigDir)
+            ? $this->updateGitignore($projectRoot, $config, $checkOnly, array_keys($wrapperEmits['paths']), $willWriteManifest, $inConfigDir, LocalConventionsLoader::ignorePattern($projectRoot, $configPath))
             : null;
 
         $writes = array_merge($fanOutWrites, $remoteOrphanWrites);
@@ -1283,7 +1286,7 @@ final readonly class SyncEngine
      *   emitted files from gitignore tracking (which would leak them into
      *   the operator's git working set).
      */
-    private function updateGitignore(string $projectRoot, BoostConfig $config, bool $checkOnly, array $wrapperClaimedPaths = [], bool $includeManifestDir = false, bool $inConfigDir = false): ?WrittenFile
+    private function updateGitignore(string $projectRoot, BoostConfig $config, bool $checkOnly, array $wrapperClaimedPaths = [], bool $includeManifestDir = false, bool $inConfigDir = false, ?string $localConventionsPattern = null): ?WrittenFile
     {
         $patterns = [];
         foreach ($this->agentTargets as $target) {
@@ -1295,6 +1298,8 @@ final readonly class SyncEngine
                 $patterns[] = $pattern;
             }
         }
+
+        $patterns = [...$patterns, ...LocalConventionsLoader::managedIgnoreLines($patterns, $localConventionsPattern)];
 
         // The legacy root `.boost/` (on the `.config/` layout) is kept ignored
         // PERMANENTLY — independent of whether this sync writes a manifest — so a

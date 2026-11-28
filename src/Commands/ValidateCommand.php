@@ -8,8 +8,11 @@ use SanderMuller\BoostCore\Conventions\ConventionsPass;
 use SanderMuller\BoostCore\Conventions\ConventionsSchema;
 use SanderMuller\BoostCore\Conventions\ConventionTokenLeakScanner;
 use SanderMuller\BoostCore\Conventions\Diagnostic;
+use SanderMuller\BoostCore\Conventions\EffectiveConventions;
 use SanderMuller\BoostCore\Conventions\EmittedAgentFiles;
+use SanderMuller\BoostCore\Conventions\LocalConventionsLoader;
 use SanderMuller\BoostCore\Conventions\SchemaDiscovery;
+use SanderMuller\BoostCore\Conventions\SlotTypeMismatchException;
 use SanderMuller\BoostCore\Skills\SkillDependencyDiagnostics;
 use SanderMuller\BoostCore\Sync\InstalledPackages;
 use SanderMuller\BoostCore\Sync\SyncEngine;
@@ -114,7 +117,12 @@ final class ValidateCommand extends BoostBaseCommand
         // Source of truth is BoostConfig::$conventions, not CLAUDE.md. Validate
         // over the IN-RANGE subset only (matches what sync would apply).
         if ($applied !== []) {
-            $diagnostics = [...$diagnostics, ...(new ConventionsSchema($applied))->validate($config->conventions)];
+            $schema = new ConventionsSchema($applied);
+            $diagnostics = [
+                ...$diagnostics,
+                ...$schema->validate($config->conventions),
+                ...$this->localConventionsDiagnostics($projectRoot, $configFile, $config, $schema),
+            ];
         }
 
         $diagnostics = [
@@ -125,6 +133,36 @@ final class ValidateCommand extends BoostBaseCommand
         ];
 
         return $this->render($io, $output, $diagnostics, $json, $strict, $verboseInfo);
+    }
+
+    /**
+     * The per-developer conventions layer, checked the way sync applies it.
+     *
+     * @return list<Diagnostic>
+     */
+    private function localConventionsDiagnostics(string $projectRoot, ?string $configFile, BoostConfig $config, ConventionsSchema $schema): array
+    {
+        try {
+            $composed = $schema->compose();
+        } catch (SlotTypeMismatchException) {
+            return []; // already reported by validate()
+        }
+
+        $diagnostics = array_map(
+            static fn (string $slot): Diagnostic => Diagnostic::warning($slot, 'slot is marked `"local": true` but has no schema `default` — without a per-developer value (on CI, in a fresh checkout) its tokens need a fallback, or they fail to render'),
+            EffectiveConventions::localSlotsWithoutDefault($composed),
+        );
+
+        $local = (new LocalConventionsLoader())->forProject($projectRoot, $configFile, $config);
+        foreach ($local->loadedFiles() as $file) {
+            $diagnostics[] = Diagnostic::info(null, sprintf('per-developer conventions loaded from %s', $file));
+        }
+
+        return [
+            ...$diagnostics,
+            ...$local->diagnostics,
+            ...EffectiveConventions::resolve($config->conventions, $local, $schema, $composed)->diagnostics,
+        ];
     }
 
     /**

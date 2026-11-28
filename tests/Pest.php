@@ -9,6 +9,15 @@ use PHPUnit\Framework\TestCase;
 
 pest()->extend(TestCase::class)->in('Unit', 'Integration');
 
+// Isolate every test from the developer's real per-user conventions file at
+// `~/.config/boost/conventions.json`. The directory never exists. `$_SERVER`
+// and `$_ENV` are set too: Symfony Process passes a `putenv` value to a
+// `bin/boost` subprocess only when the key is also in one of them.
+$noUserConfig = sys_get_temp_dir() . '/boost-core-tests-no-user-config';
+putenv('XDG_CONFIG_HOME=' . $noUserConfig);
+$_SERVER['XDG_CONFIG_HOME'] = $noUserConfig;
+$_ENV['XDG_CONFIG_HOME'] = $noUserConfig;
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

@@ -143,7 +143,7 @@ final class DoctorCommand extends BoostBaseCommand
         }
 
         if ($input->getOption('check-conventions') === true) {
-            (new ConventionsReporter())->report($io, $projectRoot, $config, $this->injectedPackages);
+            (new ConventionsReporter())->report($io, $projectRoot, $config, $this->injectedPackages, $configOverride);
         }
 
         if ($input->getOption('check-stale-paths') === true) {

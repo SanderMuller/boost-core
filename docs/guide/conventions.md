@@ -87,6 +87,88 @@ tokens. A project with no tokens renders the block unchanged.
 Inspect the effective resolved set any time with `boost where --conventions`
 (add `--json` for a machine-readable shape).
 
+## Per-developer values
+
+Some facts belong to a developer's machine, not to the project. The usual case is
+the local dev server: one developer runs one server, a colleague runs another, and
+one committed `boost.php` cannot hold a value for both. Two optional JSON files
+hold those values:
+
+| File | Scope | Precedence |
+|---|---|---|
+| `boost.php` (`withConventions`) | the project, committed | lowest |
+| `${XDG_CONFIG_HOME:-~/.config}/boost/conventions.json` | every project on this machine | middle |
+| `boost.local.json`, next to `boost.php` (root or `.config/`) | this checkout, gitignored | highest |
+
+Each file holds a JSON object with the same shape as the `withConventions([...])`
+argument:
+
+```json
+{
+    "local": {
+        "server": "nexus"
+    }
+}
+```
+
+The rules:
+
+- **Only slots marked local.** A file can set only a slot whose vendor schema
+  marks it (or an ancestor) with `"local": true`. Any other value is ignored with
+  a warning, so a developer cannot change project-wide behaviour, such as an
+  issue-tracker key, on one machine. In the user file, a slot that no vendor of
+  this project declares is ignored silently, because one user file serves many
+  projects.
+- **Skills only.** The merged values go into the synced skills, which boost
+  writes to gitignored directories. `AGENTS.md`, `CLAUDE.md` and the
+  `## Project Conventions` block keep the `boost.php` values, so every developer
+  and CI produce the same tracked files, and `boost sync --check` gives the same
+  result with or without a local file.
+- **Merge.** Objects merge key by key. A list or a scalar replaces the value below
+  it whole, so a shorter local list never keeps the tail of the project list. An
+  empty object changes nothing.
+- **Never fatal.** A file that is not valid JSON, or a value that fails the
+  schema, gives a warning and is ignored; the value below it applies. A
+  `schema-version` key is ignored: the schema version stays a project setting.
+- **Gitignore management required.** With `withGitignoreManagement(false)` or
+  `BOOST_SKIP_GITIGNORE` set, boost cannot prove the skill directories are
+  untracked, so it ignores both files with one warning.
+- When boost manages `.gitignore` for at least one agent, it adds
+  `boost.local.json` to its managed block. boost never deletes the file.
+- **Worktrees.** A new git worktree does not contain `boost.local.json`, so its
+  values are absent there until the file is copied. The user file applies in
+  every checkout. Put a value that describes the machine, such as the local
+  server, in the user file.
+- **Already-committed skills.** A `.gitignore` line does not untrack files. A
+  project that committed its agent skill directories before boost ignored them
+  still tracks those files, and a local value then shows in `git diff` there.
+  Untrack the directories first (`git rm -r --cached`).
+- A relative `XDG_CONFIG_HOME` is ignored.
+
+`boost where --conventions` shows the source of each value (`boost.php`, `user`,
+`boost.local.json`). `boost doctor --check-conventions` lists the files it loaded,
+and so does `boost validate -v`. Both report every ignored value as a warning.
+
+### Marking a slot local (vendors)
+
+```json
+{
+    "properties": {
+        "local": {
+            "type": "object",
+            "local": true,
+            "properties": {
+                "server": { "type": "string", "default": "generic" }
+            }
+        }
+    }
+}
+```
+
+CI and fresh checkouts have no local file, so give every local slot a schema
+`default`, or give each of its tokens a fallback (a paired visible default counts).
+`boost validate` warns about a local slot without a `default`.
+
 ## Observability
 
 Three surfaces catch problems:

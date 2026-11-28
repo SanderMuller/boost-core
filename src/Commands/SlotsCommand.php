@@ -3,7 +3,11 @@
 namespace SanderMuller\BoostCore\Commands;
 
 use SanderMuller\BoostCore\Config\BoostConfig;
+use SanderMuller\BoostCore\Conventions\ConventionsSchema;
+use SanderMuller\BoostCore\Conventions\EffectiveConventions;
+use SanderMuller\BoostCore\Conventions\LocalConventionsLoader;
 use SanderMuller\BoostCore\Conventions\SchemaDiscovery;
+use SanderMuller\BoostCore\Conventions\SlotTypeMismatchException;
 use SanderMuller\BoostCore\Conventions\VendorSchemaSource;
 use SanderMuller\BoostCore\Sync\InstalledPackages;
 use Symfony\Component\Console\Input\InputInterface;
@@ -77,8 +81,17 @@ final class SlotsCommand extends BoostBaseCommand
             return self::SUCCESS;
         }
 
-        // Source of truth is BoostConfig::$conventions, not CLAUDE.md.
-        $slots = $this->collectSlots($sources, $vendorFilter, $config->conventions, $missing, $filled);
+        // Effective values (project plus the per-developer layer), not CLAUDE.md.
+        $local = (new LocalConventionsLoader())->forProject($projectRoot, $this->configFileOption($input), $config);
+        $effective = null;
+        try {
+            $schema = new ConventionsSchema($sources);
+            $effective = EffectiveConventions::resolve($config->conventions, $local, $schema, $schema->compose());
+        } catch (SlotTypeMismatchException) {
+            // reported by `boost validate`; list the project values
+        }
+
+        $slots = $this->collectSlots($sources, $vendorFilter, $effective === null ? $config->conventions : $effective->values, $missing, $filled, $effective);
 
         if ($json) {
             $output->writeln(json_encode(['slots' => $slots], JSON_THROW_ON_ERROR));
@@ -127,11 +140,11 @@ final class SlotsCommand extends BoostBaseCommand
     /**
      * @param  list<VendorSchemaSource>  $sources
      * @param  array<mixed, mixed>  $hostValues
-     * @return list<array{path: string, type: string, required: bool, default: mixed, value: mixed, description: ?string, vendor: string}>
+     * @return list<array{path: string, type: string, required: bool, default: mixed, value: mixed, description: ?string, vendor: string, source: ?string}>
      */
-    private function collectSlots(array $sources, ?string $vendorFilter, array $hostValues, bool $missing, bool $filled): array
+    private function collectSlots(array $sources, ?string $vendorFilter, array $hostValues, bool $missing, bool $filled, ?EffectiveConventions $effective): array
     {
-        /** @var list<array{path: string, type: string, required: bool, default: mixed, value: mixed, description: ?string, vendor: string}> $out */
+        /** @var list<array{path: string, type: string, required: bool, default: mixed, value: mixed, description: ?string, vendor: string, source: ?string}> $out */
         $out = [];
         foreach ($sources as $source) {
             if ($vendorFilter !== null && $source->vendorName !== $vendorFilter) {
@@ -175,6 +188,7 @@ final class SlotsCommand extends BoostBaseCommand
                     'value' => $value,
                     'description' => is_string($schema['description'] ?? null) ? $schema['description'] : null,
                     'vendor' => $source->vendorName,
+                    'source' => $isFilled ? ($effective?->sourceOf($name) ?? EffectiveConventions::SOURCE_PROJECT) : null,
                 ];
             }
         }
@@ -200,12 +214,12 @@ final class SlotsCommand extends BoostBaseCommand
     }
 
     /**
-     * @param  array{path: string, type: string, required: bool, default: mixed, value: mixed, description: ?string, vendor: string}  $slot
+     * @param  array{path: string, type: string, required: bool, default: mixed, value: mixed, description: ?string, vendor: string, source: ?string}  $slot
      */
     private function formatSlot(array $slot): string
     {
         $req = $slot['required'] ? '<fg=yellow>required</>' : 'optional';
-        $value = $slot['value'] === null ? '<fg=red>unfilled</>' : '<fg=green>set</>';
+        $value = $slot['value'] === null ? '<fg=red>unfilled</>' : sprintf('<fg=green>set</> (%s)', $slot['source']);
 
         return sprintf(
             '%s (%s, %s) [%s] — %s',

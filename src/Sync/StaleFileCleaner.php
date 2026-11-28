@@ -8,6 +8,7 @@ use RecursiveIteratorIterator;
 use SanderMuller\BoostCore\Agents\AgentTarget;
 use SanderMuller\BoostCore\Config\BoostConfig;
 use SanderMuller\BoostCore\Conventions\Diagnostic;
+use SanderMuller\BoostCore\Conventions\LocalConventionsLoader;
 use SanderMuller\BoostCore\Enums\Agent;
 use SanderMuller\BoostCore\Skills\Remote\RemoteOrphanPruner;
 use SplFileInfo;
@@ -323,6 +324,13 @@ final readonly class StaleFileCleaner
             }
 
             if (rtrim($pattern, '/') === '/' . RemoteOrphanPruner::MANIFEST_FILE) {
+                continue;
+            }
+
+            // The developer's own per-developer conventions file. boost lists it
+            // in the managed block only to keep it out of git — it never writes
+            // it, so it must never be read as a stale managed output and deleted.
+            if (basename(rtrim($pattern, '/')) === LocalConventionsLoader::PROJECT_FILE) {
                 continue;
             }
 

@@ -5,23 +5,27 @@ namespace SanderMuller\BoostCore\Commands;
 use SanderMuller\BoostCore\Config\BoostConfig;
 use SanderMuller\BoostCore\Conventions\ConventionsSchema;
 use SanderMuller\BoostCore\Conventions\Diagnostic;
+use SanderMuller\BoostCore\Conventions\EffectiveConventions;
+use SanderMuller\BoostCore\Conventions\LocalConventions;
+use SanderMuller\BoostCore\Conventions\LocalConventionsLoader;
 use SanderMuller\BoostCore\Conventions\SchemaDiscovery;
+use SanderMuller\BoostCore\Conventions\SlotTypeMismatchException;
 use SanderMuller\BoostCore\Conventions\VendorSchemaSource;
 use SanderMuller\BoostCore\Sync\InstalledPackages;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * The `boost doctor --check-conventions` reporter — extracted from
- * {@see DoctorCommand} so the conventions discovery → validation → path-slot
- * existence subsystem lives in one cohesive collaborator instead of inflating
- * the command's cognitive complexity. Behavior is identical to the prior inline
- * `reportConventions()`; doctor delegates the whole opt-in check here.
+ * {@see DoctorCommand} so the conventions discovery → validation →
+ * per-developer layer → path-slot existence subsystem lives in one cohesive
+ * collaborator instead of inflating the command's cognitive complexity. Doctor
+ * delegates the whole opt-in check here.
  *
  * @internal
  */
 final readonly class ConventionsReporter
 {
-    public function report(SymfonyStyle $io, string $projectRoot, BoostConfig $config, ?InstalledPackages $injectedPackages = null): void
+    public function report(SymfonyStyle $io, string $projectRoot, BoostConfig $config, ?InstalledPackages $injectedPackages = null, ?string $configFile = null): void
     {
         $io->section('Project Conventions');
 
@@ -62,9 +66,15 @@ final readonly class ConventionsReporter
         // Source of truth is BoostConfig::$conventions, not CLAUDE.md.
         $values = $config->conventions;
         $schema = new ConventionsSchema($sources);
+        $local = (new LocalConventionsLoader())->forProject($projectRoot, $configFile, $config);
+        foreach ($local->loadedFiles() as $file) {
+            $io->writeln("ℹ per-developer conventions loaded from {$file}");
+        }
+
         $diagnostics = [
             ...$discoveryDiagnostics,
             ...$schema->validate($values),
+            ...$this->localDiagnostics($local, $values, $schema),
             ...$this->checkPathSlots($projectRoot, $sources, $values),
         ];
 
@@ -184,5 +194,20 @@ final readonly class ConventionsReporter
         }
 
         return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @return list<Diagnostic>
+     */
+    private function localDiagnostics(LocalConventions $local, array $values, ConventionsSchema $schema): array
+    {
+        try {
+            $composed = $schema->compose();
+        } catch (SlotTypeMismatchException) {
+            return $local->diagnostics;
+        }
+
+        return [...$local->diagnostics, ...EffectiveConventions::resolve($values, $local, $schema, $composed)->diagnostics];
     }
 }

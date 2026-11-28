@@ -7,7 +7,9 @@ use SanderMuller\BoostCore\Config\BoostConfigNotFoundException;
 use SanderMuller\BoostCore\Config\BoostConfigPath;
 use SanderMuller\BoostCore\Conventions\ConventionsAudit;
 use SanderMuller\BoostCore\Conventions\ConventionsSchema;
+use SanderMuller\BoostCore\Conventions\EffectiveConventions;
 use SanderMuller\BoostCore\Conventions\KeepReason;
+use SanderMuller\BoostCore\Conventions\LocalConventionsLoader;
 use SanderMuller\BoostCore\Conventions\SchemaDiscovery;
 use SanderMuller\BoostCore\Skills\Command as BoostCommand;
 use SanderMuller\BoostCore\Skills\Guideline;
@@ -368,12 +370,24 @@ final class WhereCommand extends BoostBaseCommand implements TouchesResolutionPi
         }
 
         $packages = $this->injectedPackages ?? InstalledPackages::fromComposer();
+        $local = (new LocalConventionsLoader())->forProject($projectRoot, $configOverride, $config);
         ['sources' => $sources] = (new SchemaDiscovery($packages))->discover(
             $config->allowedVendors,
-            conventionsDeclared: $config->conventions !== [],
+            conventionsDeclared: $config->conventions !== [] || ! $local->isEmpty(),
         );
-        $composed = $sources === [] ? [] : (new ConventionsSchema($sources))->compose();
-        $rows = (new ConventionsAudit())->audit($config->conventions, $composed);
+        $schema = $sources === [] ? null : new ConventionsSchema($sources);
+        $composed = $schema === null ? [] : $schema->compose();
+        $effective = $schema === null ? null : EffectiveConventions::resolve($config->conventions, $local, $schema, $composed);
+
+        // Effective values (project plus the per-developer layer). `source` is
+        // null for a schema default or a missing slot.
+        $rows = array_map(
+            static fn (array $row): array => [
+                ...$row,
+                'source' => $row['provenance'] === ConventionsAudit::DECLARED ? $effective?->sourceOf($row['path']) : null,
+            ],
+            (new ConventionsAudit())->audit($effective === null ? $config->conventions : $effective->values, $composed),
+        );
 
         if ($asJson) {
             // Unchanged machine contract: a top-level list of slot rows. The
@@ -391,11 +405,16 @@ final class WhereCommand extends BoostBaseCommand implements TouchesResolutionPi
             $io->success('No Project Conventions slots are defined by allowlisted vendors.');
         } else {
             $io->section('Project Conventions (effective resolved values)');
+            foreach ($local->loadedFiles() as $file) {
+                $io->writeln(sprintf('Per-developer values from <info>%s</info> apply to skills only; tracked files use boost.php.', $file));
+            }
+
             $io->table(
-                ['Slot', 'Provenance', 'Value'],
+                ['Slot', 'Provenance', 'Source', 'Value'],
                 array_map(static fn (array $row): array => [
                     $row['path'],
                     $row['provenance'],
+                    $row['source'] ?? '—',
                     $row['provenance'] === ConventionsAudit::MISSING ? '—' : self::renderConventionValue($row['value']),
                 ], $rows),
             );

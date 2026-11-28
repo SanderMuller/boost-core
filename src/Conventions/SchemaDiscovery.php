@@ -33,7 +33,7 @@ final readonly class SchemaDiscovery
     /**
      * @param  list<string>  $allowedVendors  in operator-declared order
      * @param  bool  $conventionsDeclared  whether the consumer declared
-     *   `->withConventions([...])`. Together with whether any vendor ships a
+     *   `->withConventions([...])` or a per-developer conventions file. Together with whether any vendor ships a
      *   schema, this gates the "N vendors ship no conventions-schema.json"
      *   summary INFO: when the conventions subsystem is DORMANT (no declared
      *   conventions AND no vendor schema) the INFO is pure noise — a skills-only

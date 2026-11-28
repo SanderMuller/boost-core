@@ -19,34 +19,49 @@ use SanderMuller\BoostCore\Sync\SyncManifest;
  * This is the single conventions-build authority — `ConventionTokenLeakScanner::
  * fromConfig()` delegates here, so the build is defined once.
  *
+ * **Two views of the values.** The project values (`$config->conventions`) feed
+ * everything that lands in a TRACKED file: the guidance bodies, the rendered
+ * section, and the block drop gate. The effective values (project plus the
+ * per-developer {@see LocalConventions}, see {@see EffectiveConventions}) feed
+ * only the written skill bodies, which live in gitignored directories. So a
+ * local file never changes a tracked byte, and `sync --check` gives the same
+ * result for tracked files with and without one.
+ *
  * @internal
  */
 final readonly class ConventionsPass
 {
     /**
-     * @param  list<Diagnostic>  $diagnostics  schema discovery + validation diagnostics
+     * @param  list<Diagnostic>  $diagnostics  schema discovery + validation diagnostics, plus the per-developer layer's warnings
      */
     private function __construct(
         private ConventionsInliner $inliner,
         private SlotResolver $resolver,
         private ?string $section,
         private array $diagnostics,
+        private ?ConventionsInliner $skillInliner = null,
     ) {}
 
-    public static function build(InstalledPackages $packages, BoostConfig $config): self
+    /**
+     * @param  ?LocalConventions  $local  the per-developer layers; null or empty = project values only
+     */
+    public static function build(InstalledPackages $packages, BoostConfig $config, ?LocalConventions $local = null): self
     {
+        $local ??= LocalConventions::none();
+
         /** @var list<Diagnostic> $diagnostics */
-        $diagnostics = [];
+        $diagnostics = $local->diagnostics;
 
         ['sources' => $sources, 'diagnostics' => $convDiagnostics] = (new SchemaDiscovery($packages))->discover(
             $config->allowedVendors,
-            conventionsDeclared: $config->conventions !== [],
+            conventionsDeclared: $config->conventions !== [] || ! $local->isEmpty(),
         );
         $diagnostics = [...$diagnostics, ...$convDiagnostics];
 
         /** @var array<string, mixed> $composed */
         $composed = [];
         $section = null;
+        $effective = null;
         if ($sources !== []) {
             // The scaffold seed = max of every source's minRequired, from the FULL
             // source set so an out-of-range low-major vendor can't lower it.
@@ -72,6 +87,8 @@ final readonly class ConventionsPass
                 $schema = new ConventionsSchema($applied);
                 $diagnostics = [...$diagnostics, ...$schema->validate($config->conventions)];
                 $composed = $schema->compose();
+                $effective = EffectiveConventions::resolve($config->conventions, $local, $schema, $composed);
+                $diagnostics = [...$diagnostics, ...$effective->diagnostics];
             }
 
             $section = (new GuidanceComposer())->renderConventionsSection($config->conventions, $seed);
@@ -90,7 +107,12 @@ final readonly class ConventionsPass
 
         $resolver = new SlotResolver($config->conventions, $composed);
 
-        return new self(new ConventionsInliner($resolver, $slotRoots), $resolver, $section, $diagnostics);
+        $skillInliner = null;
+        if ($effective instanceof EffectiveConventions && $effective->differsFromProject()) {
+            $skillInliner = new ConventionsInliner(new SlotResolver($effective->values, $composed), $slotRoots);
+        }
+
+        return new self(new ConventionsInliner($resolver, $slotRoots), $resolver, $section, $diagnostics, $skillInliner);
     }
 
     public function inliner(): ConventionsInliner
@@ -126,6 +148,10 @@ final readonly class ConventionsPass
      * true if ANY skill still needs the rendered block; `errors` are render-class
      * token errors (fail --check); `inlinedAny` is positive proof of migration.
      *
+     * Those signals come from the project values. The returned bodies come from
+     * the effective values when a per-developer layer changed one (see
+     * {@see effectiveSkillBody()}).
+     *
      * @param  list<Skill>  $skills
      * @return array{skills: list<Skill>, requiresRuntime: bool, errors: list<string>, inlinedAny: bool, selfCheck: list<Diagnostic>, keepReasons: list<KeepReason>}
      */
@@ -142,6 +168,9 @@ final readonly class ConventionsPass
         $keepReasons = [];
 
         foreach ($skills as $skill) {
+            // Project-view pass: its signals feed the drop gate of the TRACKED
+            // `## Project Conventions` block, so they must not depend on a
+            // local file (else CLAUDE.md would differ between machines).
             $result = $this->inliner->inline($skill->body);
             if ($result->requiresRuntimeConventions) {
                 $requiresRuntime = true;
@@ -152,14 +181,46 @@ final readonly class ConventionsPass
             }
 
             $errors = [...$errors, ...$result->errors];
-            $out[] = $skill->withBody($result->body);
-            $selfCheck = [...$selfCheck, ...$this->selfCheck('skill: ' . $skill->name, $result->body)];
             foreach ($this->inliner->dependencyCauses($result->body) as $cause) {
                 $keepReasons[] = new KeepReason('skill: ' . $skill->name, $cause);
             }
+
+            $body = $this->effectiveSkillBody($skill, $result, $selfCheck);
+            $out[] = $skill->withBody($body);
+            $selfCheck = [...$selfCheck, ...$this->selfCheck('skill: ' . $skill->name, $body)];
         }
 
         return ['skills' => $out, 'requiresRuntime' => $requiresRuntime, 'errors' => $errors, 'inlinedAny' => $inlinedAny, 'selfCheck' => $selfCheck, 'keepReasons' => $keepReasons];
+    }
+
+    /**
+     * The body to WRITE for a skill: the effective-view render when a local
+     * layer changed a value, else the project-view render. When the effective
+     * render has an error the project render does not have, a local value
+     * caused it: the project-view body is written and a warning is added, so a
+     * local file never adds a render error (which would fail `sync --check`).
+     *
+     * @param  list<Diagnostic>  $selfCheck
+     */
+    private function effectiveSkillBody(Skill $skill, InlineResult $projectResult, array &$selfCheck): string
+    {
+        if (! $this->skillInliner instanceof ConventionsInliner) {
+            return $projectResult->body;
+        }
+
+        $effectiveResult = $this->skillInliner->inline($skill->body);
+        $introduced = array_diff($effectiveResult->errors, $projectResult->errors);
+        if ($introduced !== []) {
+            $selfCheck[] = Diagnostic::warning(null, sprintf(
+                'skill: %s — a per-developer conventions value made a token fail to render (%s); the skill is written with the project values instead',
+                $skill->name,
+                implode('; ', $introduced),
+            ));
+
+            return $projectResult->body;
+        }
+
+        return $effectiveResult->body;
     }
 
     /**

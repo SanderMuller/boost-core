@@ -71,6 +71,18 @@ it('is silent when the shipped dependency has every linked file', function (): v
         ->toBeEmpty();
 });
 
+it('does not warn on emphasis, table pipes or globs around a link to an existing file', function (): void {
+    $diagnostics = SkillDependencyLinkCheck::diagnostics([
+        linkSkill('dependent', "**../dep/references/x.md** and *../dep/references/x.md*\n| ../dep/references/x.md|\nRun ../dep/scripts/*.mjs or ../dep/scripts/{a,b}.mjs", requires: ['dep']),
+        linkSkill('dep', assets: [
+            new SkillAsset('references/x.md', 'x'),
+            new SkillAsset('scripts/a.mjs', 'x'),
+        ], vendor: null),
+    ]);
+
+    expect($diagnostics)->toBeEmpty();
+});
+
 it('resolves links in a nested asset relative to that asset', function (): void {
     $messages = linkMessages(SkillDependencyLinkCheck::diagnostics([
         linkSkill('dependent', requires: ['dep'], assets: [

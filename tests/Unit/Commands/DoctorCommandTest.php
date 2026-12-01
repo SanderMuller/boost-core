@@ -1232,6 +1232,34 @@ it('doctor surfaces an unsatisfied skill dependency', function (): void {
     }
 });
 
+it('doctor warns when a host copy that satisfies a dependency lacks a file the dependent links to', function (): void {
+    $dir = doctorTempProject('BoostConfig::configure()->withAgents([Agent::CLAUDE_CODE])->withAllowedVendors(["acme/pack"])');
+    try {
+        $path = $dir . '/vendor/acme/pack';
+        mkdir($path . '/resources/boost/skills', 0o755, recursive: true);
+        file_put_contents($path . '/composer.json', '{"name":"acme/pack","type":"library"}');
+        file_put_contents($path . '/resources/boost/skills/dep.md', "---\nname: dep\n---\nVendor dep.\n");
+        file_put_contents(
+            $path . '/resources/boost/skills/dependent.md',
+            "---\nname: dependent\nmetadata:\n  boost-requires: dep\n---\nRead ../dep/references/x.md\n",
+        );
+        @mkdir($dir . '/.ai/skills', 0o755, recursive: true);
+        file_put_contents($dir . '/.ai/skills/dep.md', "---\nname: dep\n---\nHost dep.\n");
+
+        $command = new DoctorCommand(injectedPackages: new InstalledPackages(['acme/pack' => new PackageInfo('acme/pack', '1.0.0', $path)]));
+        $app = new ComposerApplication();
+        $app->addCommand($command);
+        $tester = new CommandTester($command);
+        $tester->execute(['--working-dir' => $dir]);
+        $display = preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '';
+
+        expect($display)->toContain('Skill dependencies')
+            ->and($display)->toContain('does not have: `references/x.md`');
+    } finally {
+        doctorCleanup($dir);
+    }
+});
+
 it('doctor stays silent on skill dependencies when no skill declares any', function (): void {
     $dir = doctorTempProject('BoostConfig::configure()->withAgents([Agent::CLAUDE_CODE])');
     try {

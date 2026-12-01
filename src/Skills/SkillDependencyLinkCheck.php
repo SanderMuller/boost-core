@@ -20,13 +20,15 @@ use SanderMuller\BoostCore\Conventions\Diagnostic;
  * relative to the file that holds it, so `../scripts/x` in
  * `references/a.md` stays inside the dependent and is not checked. Only
  * links into a required, shipped dependency are checked: an unshipped
- * dependency already gets a resolver warning.
+ * dependency already gets a resolver warning. A path stops at Markdown
+ * emphasis, a table pipe or a glob character, so `scripts/*.mjs` is checked
+ * as the directory `scripts/`.
  *
  * @internal
  */
 final class SkillDependencyLinkCheck
 {
-    private const string LINK_PATTERN = '~(?<![\w./-])((?:\.\./)+)([a-z0-9][a-z0-9-]*)/([^\s()\[\]`"\'<>#?]*)~';
+    private const string LINK_PATTERN = '~(?<![\w./-])((?:\.\./)+)([a-z0-9][a-z0-9-]*)/([^\s()\[\]`"\'<>#?*|{}]*)~';
 
     /**
      * @param  list<Skill>  $skills  Post-rescue shipped set.

@@ -4663,3 +4663,42 @@ it('warns when a host skill satisfies a tag-dropped vendor dependency but lacks 
         rmTreeE2E($root);
     }
 });
+
+it('checks dependency links in on-disk SKILL.md and nested .md assets: silent while the file exists, a warning once it is gone', function (): void {
+    $root = makeEndToEndProject();
+    $skills = $root . '/vendor/acme/pack/resources/boost/skills';
+    mkdir($skills . '/dep/references', 0o755, recursive: true);
+    mkdir($skills . '/dependent/references', 0o755, recursive: true);
+    try {
+        file_put_contents($root . '/vendor/acme/pack/composer.json', '{"name":"acme/pack","type":"library"}');
+        file_put_contents($skills . '/dep/SKILL.md', "---\nname: dep\n---\nVendor dep.\n");
+        file_put_contents($skills . '/dep/references/x.md', 'Reference.');
+        file_put_contents($skills . '/dep/references/z.md', 'Other reference.');
+        file_put_contents($skills . '/dependent/SKILL.md', "---\nname: dependent\nmetadata:\n  boost-requires: \"dep\"\n---\nRead [z](../dep/references/z.md)\n");
+        file_put_contents($skills . '/dependent/references/guide.md', 'Read ../../dep/references/x.md');
+        writeBoostPhp(
+            $root,
+            "return BoostConfig::configure()\n"
+            . '    ->withAgents([Agent::CLAUDE_CODE])' . "\n"
+            . '    ->withAllowedVendors(["acme/pack"]);',
+        );
+        $packages = new InstalledPackages([
+            'acme/pack' => new PackageInfo('acme/pack', '1.0.0', $root . '/vendor/acme/pack'),
+        ]);
+        $deadLinkWarnings = static fn (SyncResult $result): array => array_values(array_filter(
+            $result->diagnostics,
+            static fn (Diagnostic $d): bool => str_contains($d->message, 'does not have:'),
+        ));
+
+        $healthy = SyncEngine::default($packages)->sync($root);
+
+        unlink($skills . '/dep/references/x.md');
+        $broken = SyncEngine::default($packages)->sync($root);
+
+        expect($deadLinkWarnings($healthy))->toBeEmpty()
+            ->and($deadLinkWarnings($broken))->toHaveCount(1)
+            ->and($deadLinkWarnings($broken)[0]->message)->toContain('does not have: `references/x.md`.');
+    } finally {
+        rmTreeE2E($root);
+    }
+});

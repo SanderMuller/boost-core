@@ -149,3 +149,34 @@ it('does not scan non-markdown assets', function (): void {
     expect($diagnostics)
         ->toBeEmpty();
 });
+
+it('does not warn on Markdown links, code spans, quotes or angle brackets around an existing file', function (): void {
+    $diagnostics = SkillDependencyLinkCheck::diagnostics([
+        linkSkill('dependent', "[x](../dep/references/x.md), `node ../dep/scripts/run.mjs`, \"../dep/references/x.md\", '../dep/references/x.md', <../dep/references/x.md>, [../dep/references/x.md]", requires: ['dep']),
+        linkSkill('dep', assets: [
+            new SkillAsset('references/x.md', 'x'),
+            new SkillAsset('scripts/run.mjs', 'x'),
+        ], vendor: null),
+    ]);
+
+    expect($diagnostics)->toBeEmpty();
+});
+
+it('warns on a dead link in glob or emphasis form, a missing directory, and a path that is only a prefix of an asset', function (): void {
+    $messages = linkMessages(SkillDependencyLinkCheck::diagnostics([
+        linkSkill('dependent', 'Run ../dep/scripts/*.mjs, read **../dep/references/y.md**, see ../dep/missing/ and ../dep/references/x', requires: ['dep']),
+        linkSkill('dep', assets: [new SkillAsset('references/x.md', 'x')], vendor: null),
+    ]));
+
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0])->toContain('does not have: `scripts/`, `references/y.md`, `missing/`, `references/x`.');
+});
+
+it('ignores a link that climbs past the skills dir or starts inside another path', function (): void {
+    $diagnostics = SkillDependencyLinkCheck::diagnostics([
+        linkSkill('dependent', 'See ../../dep/references/x.md and a/../dep/references/x.md', requires: ['dep']),
+        linkSkill('dep', vendor: null),
+    ]);
+
+    expect($diagnostics)->toBeEmpty();
+});

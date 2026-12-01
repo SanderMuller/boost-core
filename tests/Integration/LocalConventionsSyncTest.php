@@ -27,7 +27,8 @@ it('writes a boost.local.json value into the skill but never into the tracked gu
     $result = $box->sync();
 
     expect($result->hasErrors())->toBeFalse()
-        ->and(LocalConventionsSandbox::errors($result))->toBe([])
+        ->and(LocalConventionsSandbox::errors($result))
+        ->toBeEmpty()
         ->and($box->skill())->toContain('Server: herd.')
         ->and($box->guidance())->toContain('Guideline server: generic.')->not->toContain('herd');
 });
@@ -37,10 +38,12 @@ it('applies the user file, and lets boost.local.json win over it', function (): 
     $box->writeUser('{"local": {"server": "nexus"}}');
 
     $box->sync();
+
     expect($box->skill())->toContain('Server: nexus.');
 
     $box->writeLocal('{"local": {"server": "herd"}}');
     $box->sync();
+
     expect($box->skill())->toContain('Server: herd.');
 });
 
@@ -57,6 +60,7 @@ it('ignores a local value for a slot not marked local, with a warning', function
 it('ignores an undeclared slot silently in the user file and with a warning in boost.local.json', function (): void {
     $box = new LocalConventionsSandbox();
     $box->writeUser('{"other_vendor": {"x": 1}, "local": {"server": "nexus"}}');
+
     $silent = $box->sync();
     expect(LocalConventionsSandbox::warnings($silent))->not->toContain('other_vendor')
         ->and($box->skill())->toContain('Server: nexus.');
@@ -74,8 +78,10 @@ it('drops an invalid local value with a warning, never an error', function (): v
     $check = $box->sync(check: true);
 
     expect($result->hasErrors())->toBeFalse()
-        ->and(LocalConventionsSandbox::errors($result))->toBe([])
-        ->and(LocalConventionsSandbox::errors($check))->toBe([])
+        ->and(LocalConventionsSandbox::errors($result))
+        ->toBeEmpty()
+        ->and(LocalConventionsSandbox::errors($check))
+        ->toBeEmpty()
         ->and($box->skill())->toContain('Server: generic.')
         ->and(LocalConventionsSandbox::warnings($result))->toContain('the local value is ignored');
 });
@@ -117,6 +123,7 @@ it('applies a user file when the project declares no conventions, without changi
     $box = new LocalConventionsSandbox();
     $box->writeBoostPhp(conventions: '[]');
     $box->sync();
+
     $withoutUser = $box->guidance();
 
     $box->writeUser('{"local": {"server": "nexus"}}');
@@ -159,6 +166,7 @@ it('keeps the block decision on project values when a slot is set only locally',
     $box->writeSkill("Port: <!--boost:conv path=\"local.port\" mode=\"inline\"-->.\n");
 
     $box->sync();
+
     $withoutLocal = $box->guidance();
     expect($withoutLocal)->toContain('## Project Conventions');
 
@@ -186,7 +194,7 @@ it('lists .config/boost.local.json when boost.php lives in .config/', function (
     expect($box->gitignore())->toContain("\n/.config/boost.local.json\n");
 });
 
-it('never deletes the developer\'s boost.local.json', function (string $dir): void {
+it("never deletes the developer's boost.local.json", function (string $dir): void {
     $box = new LocalConventionsSandbox();
     if ($dir !== '') {
         $box->moveBoostPhpTo($dir);
@@ -196,9 +204,11 @@ it('never deletes the developer\'s boost.local.json', function (string $dir): vo
 
     $box->sync();
     $box->sync();
+
     $check = $box->sync(check: true);
     expect($local)->toBeFile()
-        ->and(LocalConventionsSandbox::writesEndingWith($check, 'boost.local.json'))->toBe([]);
+        ->and(LocalConventionsSandbox::writesEndingWith($check, 'boost.local.json'))
+        ->toBeEmpty();
 
     // Drop an agent: its directories become stale and are reaped; the local file stays.
     $box->writeBoostPhp(extra: '->withAgents([Agent::CODEX])', dir: $dir);
@@ -223,7 +233,8 @@ it('keeps boost.local.json on the first sync of a fresh clone (committed .gitign
     $result = $box->sync();
 
     expect($local)->toBeFile()
-        ->and(LocalConventionsSandbox::writesEndingWith($result, 'boost.local.json'))->toBe([])
+        ->and(LocalConventionsSandbox::writesEndingWith($result, 'boost.local.json'))
+        ->toBeEmpty()
         ->and($box->skill())->toContain('Server: herd.');
 });
 
@@ -256,6 +267,7 @@ it('never deletes boost.local.json when its .gitignore line leaves the managed b
     $local = $box->writeLocal('{"local": {"server": "herd"}}');
     $box->sync();
     $box->sync();
+
     expect($box->gitignore())->toContain("\n/boost.local.json\n");
 
     $change($box);
@@ -294,7 +306,8 @@ it('reports no error when only a local value breaks a token', function (): void 
 
     expect($result->hasErrors())->toBeFalse()
         ->and($check->hasErrors())->toBeFalse()
-        ->and(LocalConventionsSandbox::errors($check))->toBe([])
+        ->and(LocalConventionsSandbox::errors($check))
+        ->toBeEmpty()
         ->and($box->skill())->toContain('Opts: none.');
 });
 

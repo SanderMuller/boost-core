@@ -12,19 +12,19 @@ use SanderMuller\BoostCore\Sync\SyncResult;
  * Sets `XDG_CONFIG_HOME` and clears `BOOST_SKIP_GITIGNORE`; `__destruct`
  * restores both and deletes the tree, so a test needs no `afterEach`.
  */
-final class LocalConventionsSandbox
+final readonly class LocalConventionsSandbox
 {
-    private readonly string $base;
+    private string $base;
 
-    public readonly string $root;
+    public string $root;
 
-    private readonly string $vendor;
+    private string $vendor;
 
-    public readonly string $xdg;
+    public string $xdg;
 
-    private readonly string|false $xdgBackup;
+    private string|false $xdgBackup;
 
-    private readonly string|false $skipGitignoreBackup;
+    private string|false $skipGitignoreBackup;
 
     public function __construct()
     {

@@ -91,7 +91,7 @@ final class SlotsCommand extends BoostBaseCommand
             // reported by `boost validate`; list the project values
         }
 
-        $slots = $this->collectSlots($sources, $vendorFilter, $effective === null ? $config->conventions : $effective->values, $missing, $filled, $effective);
+        $slots = $this->collectSlots($sources, $vendorFilter, $effective->values ?? $config->conventions, $missing, $filled, $effective);
 
         if ($json) {
             $output->writeln(json_encode(['slots' => $slots], JSON_THROW_ON_ERROR));

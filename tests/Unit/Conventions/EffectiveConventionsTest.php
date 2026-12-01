@@ -45,7 +45,8 @@ it('drops only the invalid slot when one value causes several errors', function 
     $effective = resolveEffective(localServerSchema(), [], ['local' => ['servers' => [1, 2], 'server' => 'herd'], 'other' => ['x' => 'ok']]);
 
     expect($effective->values)->toBe(['local' => ['server' => 'herd'], 'other' => ['x' => 'ok']])
-        ->and(array_filter($effective->diagnostics, static fn (Diagnostic $d): bool => $d->isError()))->toBe([]);
+        ->and(array_filter($effective->diagnostics, static fn (Diagnostic $d): bool => $d->isError()))
+        ->toBeEmpty();
 });
 
 it('keeps other groups when the only value of a group is invalid', function (): void {
@@ -114,5 +115,6 @@ it('drops a scalar set at a local group that must be an object', function (): vo
     $effective = resolveEffective(localServerSchema(), [], ['local' => 'x', 'other' => ['x' => 'ok']]);
 
     expect($effective->values)->toBe(['other' => ['x' => 'ok']])
-        ->and(array_filter($effective->diagnostics, static fn (Diagnostic $d): bool => $d->isError()))->toBe([]);
+        ->and(array_filter($effective->diagnostics, static fn (Diagnostic $d): bool => $d->isError()))
+        ->toBeEmpty();
 });

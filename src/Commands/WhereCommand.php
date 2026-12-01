@@ -376,8 +376,8 @@ final class WhereCommand extends BoostBaseCommand implements TouchesResolutionPi
             conventionsDeclared: $config->conventions !== [] || ! $local->isEmpty(),
         );
         $schema = $sources === [] ? null : new ConventionsSchema($sources);
-        $composed = $schema === null ? [] : $schema->compose();
-        $effective = $schema === null ? null : EffectiveConventions::resolve($config->conventions, $local, $schema, $composed);
+        $composed = $schema?->compose() ?? [];
+        $effective = $schema instanceof ConventionsSchema ? EffectiveConventions::resolve($config->conventions, $local, $schema, $composed) : null;
 
         // Effective values (project plus the per-developer layer). `source` is
         // null for a schema default or a missing slot.
@@ -386,7 +386,7 @@ final class WhereCommand extends BoostBaseCommand implements TouchesResolutionPi
                 ...$row,
                 'source' => $row['provenance'] === ConventionsAudit::DECLARED ? $effective?->sourceOf($row['path']) : null,
             ],
-            (new ConventionsAudit())->audit($effective === null ? $config->conventions : $effective->values, $composed),
+            (new ConventionsAudit())->audit($effective->values ?? $config->conventions, $composed),
         );
 
         if ($asJson) {

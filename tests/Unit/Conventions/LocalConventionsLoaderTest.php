@@ -10,8 +10,10 @@ it('returns an empty layer when neither file exists', function (): void {
     $local = (new LocalConventionsLoader())->load($box->root . '/boost.php');
 
     expect($local->isEmpty())->toBeTrue()
-        ->and($local->diagnostics)->toBe([])
-        ->and($local->loadedFiles())->toBe([]);
+        ->and($local->diagnostics)
+        ->toBeEmpty()
+        ->and($local->loadedFiles())
+        ->toBeEmpty();
 });
 
 it('reads the user file alone', function (): void {
@@ -22,7 +24,8 @@ it('reads the user file alone', function (): void {
     $local = (new LocalConventionsLoader())->load($box->root . '/boost.php');
 
     expect($local->user)->toBe(['local' => ['server' => 'nexus']])
-        ->and($local->projectLocal)->toBe([])
+        ->and($local->projectLocal)
+        ->toBeEmpty()
         ->and($local->loadedFiles())->toBe([$userFile]);
 });
 
@@ -185,7 +188,8 @@ it('skips the user layer silently when no home directory is known', function ():
         $local = (new LocalConventionsLoader())->load($box->root . '/boost.php');
 
         expect($local->isEmpty())->toBeTrue()
-            ->and($local->diagnostics)->toBe([]);
+            ->and($local->diagnostics)
+            ->toBeEmpty();
     });
 });
 

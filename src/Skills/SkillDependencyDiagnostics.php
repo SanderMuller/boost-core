@@ -15,6 +15,8 @@ use SanderMuller\BoostCore\Conventions\Diagnostic;
  *    must not cost a consumer the skill), but validate is the authoring-side
  *    CI gate where the typo gets fixed, so `--strict` hard-fails on it.
  *  - WARNING per unsatisfiable demand (missing / excluded).
+ *  - WARNING per dependent whose links into a dependency's files are dead
+ *    ({@see SkillDependencyLinkCheck}), also raised at sync time.
  *  - INFO per cross-tag-boundary require among shipped skills — legal
  *    (rescue covers it) but an author-decision flag: the dep ships into
  *    projects that never opted into its tags.
@@ -77,7 +79,7 @@ final class SkillDependencyDiagnostics
             ));
         }
 
-        return [...$diagnostics, ...self::warningDiagnostics($warnings), ...self::crossTagBoundaryInfos($skills)];
+        return [...$diagnostics, ...self::warningDiagnostics($warnings), ...SkillDependencyLinkCheck::diagnostics($skills), ...self::crossTagBoundaryInfos($skills)];
     }
 
     /**

@@ -219,6 +219,25 @@ it('dependency check: a missing dependency warns but does not fail --strict', fu
     }
 });
 
+it('dependency check: a host copy without the files a dependent links to warns but does not fail --strict', function (): void {
+    $dir = validateTempProject('BoostConfig::configure()->withAgents([Agent::CLAUDE_CODE])->withAllowedVendors(["acme/pack"])');
+    try {
+        $pkg = validateDepVendor($dir, 'acme/pack', ['dep' => '']);
+        file_put_contents($pkg->installPath . '/resources/boost/skills/dependent.md', "---\nname: dependent\nmetadata:\n  boost-requires: dep\n---\nRead ../dep/references/x.md\n");
+        @mkdir($dir . '/.ai/skills', 0o755, recursive: true);
+        file_put_contents($dir . '/.ai/skills/dep.md', "---\nname: dep\n---\nHost dep.\n");
+
+        $result = runValidateWithPackages($dir, new InstalledPackages(['acme/pack' => $pkg]), ['--strict' => true]);
+        $display = preg_replace('/\s+/', ' ', $result['display']) ?? '';
+
+        expect($result['exit'])->toBe(0)
+            ->and($display)->toContain('does not have: `references/x.md`')
+            ->and($display)->toContain('the host copy in `.ai/skills/`');
+    } finally {
+        validateCleanup($dir);
+    }
+});
+
 it('dependency check: a cross-tag-boundary require surfaces as info under -v only', function (): void {
     $dir = validateTempProject('BoostConfig::configure()->withAgents([Agent::CLAUDE_CODE])->withAllowedVendors(["acme/pack"])');
     try {

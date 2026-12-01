@@ -4624,3 +4624,43 @@ it('a shipped skill with malformed boost-requires warns but still ships', functi
         rmTreeE2E($root);
     }
 });
+
+it('warns when a host skill satisfies a tag-dropped vendor dependency but lacks the files the dependent links to', function (): void {
+    $root = makeEndToEndProject();
+    $skills = $root . '/vendor/acme/pack/resources/boost/skills';
+    mkdir($skills . '/dep/references', 0o755, recursive: true);
+    mkdir($skills . '/dependent', 0o755, recursive: true);
+    mkdir($root . '/.ai/skills/dep', 0o755, recursive: true);
+    try {
+        file_put_contents($root . '/vendor/acme/pack/composer.json', '{"name":"acme/pack","type":"library"}');
+        file_put_contents($skills . '/dep/SKILL.md', "---\nname: dep\nmetadata:\n  boost-tags: frontend\n---\nVendor dep.\n");
+        file_put_contents($skills . '/dep/references/x.md', 'Reference.');
+        file_put_contents($skills . '/dependent/SKILL.md', "---\nname: dependent\nmetadata:\n  boost-requires: \"dep\"\n---\nRead ../dep/references/x.md\n");
+        file_put_contents($root . '/.ai/skills/dep/SKILL.md', "---\nname: dep\n---\nHost dep.\n");
+        writeBoostPhp(
+            $root,
+            "return BoostConfig::configure()\n"
+            . '    ->withAgents([Agent::CLAUDE_CODE])' . "\n"
+            . '    ->withAllowedVendors(["acme/pack"]);',
+        );
+
+        $result = SyncEngine::default(new InstalledPackages([
+            'acme/pack' => new PackageInfo('acme/pack', '1.0.0', $root . '/vendor/acme/pack'),
+        ]))->sync($root);
+
+        // The tag-dropped vendor copy records no host shadow, so this warning is the only signal.
+        $warnings = array_values(array_filter(
+            $result->diagnostics,
+            static fn (Diagnostic $d): bool => $d->level === Diagnostic::LEVEL_WARNING && str_contains($d->message, '`references/x.md`'),
+        ));
+
+        expect($result->hasErrors())->toBeFalse()
+            ->and($result->hostShadows)
+            ->toBeEmpty()
+            ->and(file_exists($root . '/.claude/skills/dep/references/x.md'))->toBeFalse()
+            ->and($warnings)->toHaveCount(1)
+            ->and($warnings[0]->message)->toContain('`dependent`')->toContain('host copy in `.ai/skills/`');
+    } finally {
+        rmTreeE2E($root);
+    }
+});

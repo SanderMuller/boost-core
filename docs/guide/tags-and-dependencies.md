@@ -76,6 +76,10 @@ rescued skill's own requires ship as well.
 
 - **Bare names, not `vendor/package:` keys.** Dependencies bind to the name:
   a host `.ai/skills/` override of the dep satisfies it, and any provider can.
+  Sync ships only the files of the copy that satisfies the dep. When the
+  dependent links to a file in the dep, for example
+  `../frontend-quality/references/eye-verify.md`, and that copy does not have
+  the file, sync, `boost validate` and `boost doctor` warn.
 - **`subagent:<name>` demands a subagent** instead of a skill, so the two may
   share a name without the demand being ambiguous. Any other prefix is malformed.
   See [Subagents](/guide/subagents) — including the floor a package must set

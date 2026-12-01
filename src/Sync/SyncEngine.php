@@ -49,6 +49,7 @@ use SanderMuller\BoostCore\Skills\Remote\RemoteSkillSyncCoordinator;
 use SanderMuller\BoostCore\Skills\Rendering\SkillRendererDispatcher;
 use SanderMuller\BoostCore\Skills\Skill;
 use SanderMuller\BoostCore\Skills\SkillDependencyDiagnostics;
+use SanderMuller\BoostCore\Skills\SkillDependencyLinkCheck;
 use SanderMuller\BoostCore\Skills\SkillDependencyResolver;
 use SanderMuller\BoostCore\Skills\SkillLoader;
 use SanderMuller\BoostCore\Skills\SkillResolver;
@@ -1054,6 +1055,10 @@ final readonly class SyncEngine
             $skillResolution['dependencyWarnings'],
             $skillResolution['malformedRequires'],
         );
+        $dependencyDiagnostics = [
+            ...$dependencyDiagnostics,
+            ...SkillDependencyLinkCheck::diagnostics($skillResolution['skills']),
+        ];
 
         // Conventions keep-reason observability (#87): when the `## Project
         // Conventions` block is KEPT, surface WHY — the artifact (skill / guidance

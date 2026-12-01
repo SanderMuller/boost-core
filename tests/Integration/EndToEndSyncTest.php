@@ -4648,7 +4648,6 @@ it('warns when a host skill satisfies a tag-dropped vendor dependency but lacks 
             'acme/pack' => new PackageInfo('acme/pack', '1.0.0', $root . '/vendor/acme/pack'),
         ]))->sync($root);
 
-        // The tag-dropped vendor copy records no host shadow, so this warning is the only signal.
         $warnings = array_values(array_filter(
             $result->diagnostics,
             static fn (Diagnostic $d): bool => $d->level === Diagnostic::LEVEL_WARNING && str_contains($d->message, '`references/x.md`'),

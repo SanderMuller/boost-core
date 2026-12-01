@@ -9,26 +9,24 @@ use SanderMuller\BoostCore\Conventions\Diagnostic;
  * dependency that the shipped copy of that dependency does not have.
  *
  * A dependency binds to a name, not a provider
- * (`internal/specs/skill-dependencies.md` §4.1): a host `.ai/skills/<name>`
- * copy satisfies a vendor skill's demand for `<name>`. Emission writes only
- * the shipped copy's own assets, so a dependent that links to
- * `../<name>/references/x.md` gets a dead link when the satisfying copy has
- * no `references/x.md`. When the vendor copy of `<name>` was tag-dropped,
- * no host-shadow note fires either, so this check is the only signal.
+ * (`internal/specs/skill-dependencies.md` §4.1), and emission writes only
+ * the satisfying copy's own assets. A link to `../<name>/references/x.md`
+ * is dead when that copy has no `references/x.md`.
  *
  * Scans the dependent's body and its `.md` assets. Each link resolves
  * relative to the file that holds it, so `../scripts/x` in
  * `references/a.md` stays inside the dependent and is not checked. Only
  * links into a required, shipped dependency are checked: an unshipped
- * dependency already gets a resolver warning. A path stops at Markdown
- * emphasis, a table pipe or a glob character, so `scripts/*.mjs` is checked
- * as the directory `scripts/`.
+ * dependency already gets a resolver warning. A path stops at `*`, `|` or a
+ * glob brace, and a trailing `_` is dropped, so Markdown emphasis and tables
+ * do not break a link and `scripts/*.mjs` is checked as the directory
+ * `scripts/`.
  *
  * @internal
  */
 final class SkillDependencyLinkCheck
 {
-    private const string LINK_PATTERN = '~(?<![\w./-])((?:\.\./)+)([a-z0-9][a-z0-9-]*)/([^\s()\[\]`"\'<>#?*|{}]*)~';
+    private const string LINK_PATTERN = '~(?<![A-Za-z0-9./-])((?:\.\./)+)([A-Za-z0-9][A-Za-z0-9_-]*)/([^\s()\[\]`"\'<>#?*|{}]*)~';
 
     /**
      * @param  list<Skill>  $skills  Post-rescue shipped set.
@@ -37,10 +35,7 @@ final class SkillDependencyLinkCheck
     public static function diagnostics(array $skills): array
     {
         /** @var array<string, Skill> $byName */
-        $byName = [];
-        foreach ($skills as $skill) {
-            $byName[$skill->name] = $skill;
-        }
+        $byName = array_column($skills, null, 'name');
 
         $diagnostics = [];
         foreach ($skills as $skill) {
@@ -78,8 +73,7 @@ final class SkillDependencyLinkCheck
                     continue;
                 }
 
-                $dead[$depName] ??= [];
-                if (! in_array($path, $dead[$depName], true)) {
+                if (! in_array($path, $dead[$depName] ?? [], true)) {
                     $dead[$depName][] = $path;
                 }
             }
@@ -103,8 +97,8 @@ final class SkillDependencyLinkCheck
     }
 
     /**
-     * A link leaves the skill dir when it climbs one level more than the
-     * file's own depth; the next segment then names the target skill.
+     * Only a link that climbs exactly one level above the file's depth lands
+     * in a sibling skill; its next segment names that skill.
      *
      * @return list<array{0: string, 1: string}>  [skill name, path inside that skill]
      */
@@ -120,7 +114,7 @@ final class SkillDependencyLinkCheck
                 continue;
             }
 
-            $links[] = [$match[2], rtrim($match[3], '.,;:')];
+            $links[] = [$match[2], rtrim($match[3], '.,;:_')];
         }
 
         return $links;

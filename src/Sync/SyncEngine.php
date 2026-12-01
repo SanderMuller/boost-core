@@ -49,7 +49,6 @@ use SanderMuller\BoostCore\Skills\Remote\RemoteSkillSyncCoordinator;
 use SanderMuller\BoostCore\Skills\Rendering\SkillRendererDispatcher;
 use SanderMuller\BoostCore\Skills\Skill;
 use SanderMuller\BoostCore\Skills\SkillDependencyDiagnostics;
-use SanderMuller\BoostCore\Skills\SkillDependencyLinkCheck;
 use SanderMuller\BoostCore\Skills\SkillDependencyResolver;
 use SanderMuller\BoostCore\Skills\SkillLoader;
 use SanderMuller\BoostCore\Skills\SkillResolver;
@@ -1048,17 +1047,15 @@ final readonly class SyncEngine
 
         // Dependency rescue observability: every pull is surfaced (INFO) so a
         // rescued skill never looks like tag filtering being broken; every
-        // unsatisfiable demand and malformed `boost-requires` warns, naming
-        // the dependents so the consumer knows what ships degraded.
+        // unsatisfiable demand, malformed `boost-requires` and dead link into a
+        // dependency's files warns, naming the dependents so the consumer knows
+        // what ships degraded.
         $dependencyDiagnostics = SkillDependencyDiagnostics::syncDiagnostics(
+            $skillResolution['skills'],
             $skillResolution['dependencyPulls'],
             $skillResolution['dependencyWarnings'],
             $skillResolution['malformedRequires'],
         );
-        $dependencyDiagnostics = [
-            ...$dependencyDiagnostics,
-            ...SkillDependencyLinkCheck::diagnostics($skillResolution['skills']),
-        ];
 
         // Conventions keep-reason observability (#87): when the `## Project
         // Conventions` block is KEPT, surface WHY — the artifact (skill / guidance

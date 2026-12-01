@@ -48,6 +48,26 @@ it('warns when a host copy that satisfies a dependency lacks a file the dependen
         ->toContain('`scripts/run.mjs`');
 });
 
+it('checks a link inside underscore emphasis', function (): void {
+    $messages = linkMessages(SkillDependencyLinkCheck::diagnostics([
+        linkSkill('dependent', 'See _../dep/references/x.md_ first.', requires: ['dep']),
+        linkSkill('dep', vendor: null),
+    ]));
+
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0])->toContain('`references/x.md`.');
+});
+
+it('checks a dependency whose name has an underscore or capitals', function (): void {
+    $messages = linkMessages(SkillDependencyLinkCheck::diagnostics([
+        linkSkill('dependent', 'See ../My_dep/references/x.md', requires: ['My_dep']),
+        linkSkill('My_dep', vendor: null),
+    ]));
+
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0])->toContain('`references/x.md`');
+});
+
 it('names the vendor when another provider satisfies the dependency', function (): void {
     $messages = linkMessages(SkillDependencyLinkCheck::diagnostics([
         linkSkill('dependent', 'See ../dep/references/x.md', requires: ['dep']),
@@ -73,7 +93,7 @@ it('is silent when the shipped dependency has every linked file', function (): v
 
 it('does not warn on emphasis, table pipes or globs around a link to an existing file', function (): void {
     $diagnostics = SkillDependencyLinkCheck::diagnostics([
-        linkSkill('dependent', "**../dep/references/x.md** and *../dep/references/x.md*\n| ../dep/references/x.md|\nRun ../dep/scripts/*.mjs or ../dep/scripts/{a,b}.mjs", requires: ['dep']),
+        linkSkill('dependent', "**../dep/references/x.md** and *../dep/references/x.md* and _../dep/references/x.md_\n| ../dep/references/x.md|\nRun ../dep/scripts/*.mjs or ../dep/scripts/{a,b}.mjs", requires: ['dep']),
         linkSkill('dep', assets: [
             new SkillAsset('references/x.md', 'x'),
             new SkillAsset('scripts/a.mjs', 'x'),
@@ -85,12 +105,12 @@ it('does not warn on emphasis, table pipes or globs around a link to an existing
 
 it('resolves links in a nested asset relative to that asset', function (): void {
     $messages = linkMessages(SkillDependencyLinkCheck::diagnostics([
-        linkSkill('dependent', requires: ['dep'], assets: [
-            // ../scripts/ points inside the dependent itself; ../../dep/ points at the dependency.
+        linkSkill('dependent', requires: ['dep', 'scripts'], assets: [
             new SkillAsset('references/guide.md', 'Run ../scripts/own.sh, then read ../../dep/references/x.md.'),
             new SkillAsset('scripts/own.sh', 'echo'),
         ]),
         linkSkill('dep', vendor: null),
+        linkSkill('scripts', vendor: null),
     ]));
 
     expect($messages)->toHaveCount(1)

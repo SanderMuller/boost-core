@@ -16,7 +16,7 @@ use SanderMuller\BoostCore\Conventions\Diagnostic;
  *    CI gate where the typo gets fixed, so `--strict` hard-fails on it.
  *  - WARNING per unsatisfiable demand (missing / excluded).
  *  - WARNING per dependent whose links into a dependency's files are dead
- *    ({@see SkillDependencyLinkCheck}), also raised at sync time.
+ *    ({@see SkillDependencyLinkCheck}), in both mappings.
  *  - INFO per cross-tag-boundary require among shipped skills — legal
  *    (rescue covers it) but an author-decision flag: the dep ships into
  *    projects that never opted into its tags.
@@ -30,14 +30,16 @@ final class SkillDependencyDiagnostics
      * deliberate way: malformed `boost-requires` is a WARNING here (a vendor
      * typo must not cost the consumer anything at sync time) while the
      * validate/doctor mapping raises it as an ERROR. Rescue pulls are
-     * sync-only (inspection reports the post-rescue set, not the journey).
+     * sync-only (inspection reports the post-rescue set, not the journey),
+     * and cross-tag-boundary infos are inspection-only.
      *
+     * @param  list<Skill>  $skills  Post-rescue shipped set.
      * @param  list<array{name: string, requiredBy: string, vendor: string}>  $pulls
      * @param  list<array{name: string, dependents: list<string>, reason: 'excluded'|'missing'}>  $warnings
      * @param  list<string>  $malformedRequires
      * @return list<Diagnostic>
      */
-    public static function syncDiagnostics(array $pulls, array $warnings, array $malformedRequires): array
+    public static function syncDiagnostics(array $skills, array $pulls, array $warnings, array $malformedRequires): array
     {
         $diagnostics = [];
 
@@ -50,7 +52,7 @@ final class SkillDependencyDiagnostics
             ));
         }
 
-        $diagnostics = [...$diagnostics, ...self::warningDiagnostics($warnings)];
+        $diagnostics = [...$diagnostics, ...self::warningDiagnostics($warnings), ...SkillDependencyLinkCheck::diagnostics($skills)];
 
         foreach ($malformedRequires as $skillName) {
             $diagnostics[] = Diagnostic::warning(null, sprintf(

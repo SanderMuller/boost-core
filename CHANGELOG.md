@@ -16,7 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A host `.ai/guidelines/<name>.md` now shadows that guideline in every allowlisted package that ships it, and the sync reports each shadow.
 - Two packages that ship the same guideline text now both appear in `AGENTS.md`. With `--force`, both ship instead of only the first.
 - A package that ships two guidelines with the same name, for example `guidelines/core.md` and `guidelines/v4/core.md`, now gets an error that names the package once and lists both files. `--force` still keeps the first.
 

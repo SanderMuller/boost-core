@@ -54,6 +54,11 @@ conventional path: `AGENTS.md`, `GEMINI.md`, and the Copilot instructions
 file. Claude Code shares `AGENTS.md` with Codex and the other agents that read
 it.
 
+Guidelines from allowlisted packages follow your own. Two packages can each ship
+a guideline with the same file name, such as `core.md`, and both ship. A host
+guideline with that name shadows every vendor copy, and `boost sync` reports each
+shadow.
+
 ::: warning Claude Code and `CLAUDE.md`
 Claude Code reads `AGENTS.md` only when the project has no `CLAUDE.md`,
 `.claude/CLAUDE.md`, or `CLAUDE.local.md` (Claude Code v2.1.277 or later). If

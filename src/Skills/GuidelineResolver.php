@@ -19,39 +19,41 @@ final class GuidelineResolver
      *   silent override in `boost where` / `boost sync` output.
      * @return list<Guideline>
      *
-     * @throws CollidingSkillsException
+     * @throws DuplicateGuidelineNameException  When one vendor ships two guidelines
+     *   with the same name and `$force` is false. With `$force` the first one wins.
      */
     public function resolve(iterable $host, array $vendors, bool $force = false, array &$shadows = []): array
     {
-        $resolved = [];
-        $vendorsByName = [];
+        $hostResolved = [];
+        $vendorResolved = [];
 
         foreach ($host as $guideline) {
-            $resolved[$guideline->name] = $guideline;
+            $hostResolved[$guideline->name] = $guideline;
         }
 
         foreach ($vendors as $vendor => $vendorGuidelines) {
             foreach ($vendorGuidelines as $guideline) {
                 $name = $guideline->name;
 
-                if (isset($resolved[$name]) && $resolved[$name]->isHostAuthored()) {
+                if (isset($hostResolved[$name])) {
                     $shadows[] = ['guideline' => $name, 'shadowedVendor' => (string) $vendor];
 
                     continue;
                 }
 
-                if (isset($vendorsByName[$name]) && ! $force) {
-                    throw new CollidingSkillsException(
-                        name: $name,
-                        vendors: [...$vendorsByName[$name], (string) $vendor],
-                    );
-                }
+                // Unlike a skill name, a guideline name never becomes a file
+                // path (the targets only join the bodies), so only a duplicate
+                // inside one vendor collides.
+                $key = $vendor . ':' . $name;
 
-                if (! isset($resolved[$name])) {
-                    $resolved[$name] = $guideline;
-                    $vendorsByName[$name] = [(string) $vendor];
-                } else {
-                    $vendorsByName[$name][] = (string) $vendor;
+                if (! isset($vendorResolved[$key])) {
+                    $vendorResolved[$key] = $guideline;
+                } elseif (! $force) {
+                    throw new DuplicateGuidelineNameException(
+                        name: $name,
+                        vendor: (string) $vendor,
+                        paths: [$vendorResolved[$key]->sourcePath, $guideline->sourcePath],
+                    );
                 }
             }
         }
@@ -63,24 +65,15 @@ final class GuidelineResolver
         // records shadows) is untouched, so this changes ordering, never
         // precedence/collision semantics.
         //
-        // Host-authored guidelines come FIRST and keep their existing order — they
-        // already arrive in the loader's deterministic sortByName order, so this
-        // sort must NOT re-key them (sorting host by sourcePath would diverge from
-        // the loader's filename order under nested dirs). PHP 8 usort is
-        // stable, so returning 0 for any host pair preserves that loader order; only
-        // the VENDOR/injected portion (the actual non-determinism) is sorted, by
-        // (sourceVendor, sourcePath) — both stable, not FS-derived; this also
-        // normalises injected guidelines, which bypass the loader's sort.
-        $out = array_values($resolved);
-        usort($out, static function (Guideline $a, Guideline $b): int {
-            if ($a->isHostAuthored() || $b->isHostAuthored()) {
-                // host (0) before vendor (1); host↔host → 0 → stable keeps loader order.
-                return ($a->isHostAuthored() ? 0 : 1) <=> ($b->isHostAuthored() ? 0 : 1);
-            }
+        // Host-authored guidelines come FIRST and keep the loader's sortByName
+        // order (sorting them by sourcePath would diverge from the loader's
+        // filename order under nested dirs). Only the VENDOR/injected portion
+        // (the actual non-determinism) is sorted, by (sourceVendor, sourcePath) —
+        // both stable, not FS-derived; this also normalises injected guidelines,
+        // which bypass the loader's sort.
+        $vendorOut = array_values($vendorResolved);
+        usort($vendorOut, static fn (Guideline $a, Guideline $b): int => [$a->sourceVendor ?? '', $a->sourcePath] <=> [$b->sourceVendor ?? '', $b->sourcePath]);
 
-            return [$a->sourceVendor ?? '', $a->sourcePath] <=> [$b->sourceVendor ?? '', $b->sourcePath];
-        });
-
-        return $out;
+        return [...array_values($hostResolved), ...$vendorOut];
     }
 }

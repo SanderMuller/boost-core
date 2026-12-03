@@ -33,6 +33,7 @@ use SanderMuller\BoostCore\Skills\CollidingSubagentsException;
 use SanderMuller\BoostCore\Skills\Command;
 use SanderMuller\BoostCore\Skills\CommandLoader;
 use SanderMuller\BoostCore\Skills\CommandSkillNameClash;
+use SanderMuller\BoostCore\Skills\DuplicateGuidelineNameException;
 use SanderMuller\BoostCore\Skills\DuplicateSubagentNameException;
 use SanderMuller\BoostCore\Skills\FrontmatterParser;
 use SanderMuller\BoostCore\Skills\Guideline;
@@ -686,7 +687,7 @@ final readonly class SyncEngine
             // "two packages publish one name", both are fatal, and both are
             // resolved the same way (host override, or `--force`).
             $subagents = $this->subagentPipeline->resolve($config, $allowedVendors, $force, $skillResolution['skills']);
-        } catch (CollidingSkillsException|CollidingSubagentsException|DuplicateSubagentNameException $collidingSkillsException) {
+        } catch (CollidingSkillsException|CollidingSubagentsException|DuplicateSubagentNameException|DuplicateGuidelineNameException $collidingSkillsException) {
             return new SyncResult(writes: [], emitters: [], errors: [$collidingSkillsException->getMessage()], check: $checkOnly);
         } catch (SkillSourceCollisionException $sourceCollisionException) {
             // Caller-config-error class (injected vendor map / remote source
@@ -1660,9 +1661,10 @@ final readonly class SyncEngine
 
     /**
      * Load host + vendor guidelines, tag-filter each vendor's set, resolve
-     * collisions. Vendor guidelines are filtered BEFORE resolution so only
+     * them. Vendor guidelines are filtered BEFORE resolution so only
      * shippable ones compete; host guidelines are never filtered — the
-     * project authored them. Mirrors `resolveSkills()`.
+     * project authored them. Unlike `resolveSkills()`, two vendors may ship
+     * the same name: see {@see GuidelineResolver::resolve()}.
      *
      * @param  list<DiscoveredVendor>  $allowedVendors
      * @param  array<string, list<Guideline>>  $injectedVendorGuidelines  Caller-supplied pre-built guidelines keyed by source vendor. Tag-filtered before merging into the vendor map. Mirrors `resolveSkills()`'s injection path.

@@ -10,7 +10,7 @@ use RuntimeException;
 final class CollidingSkillsException extends RuntimeException
 {
     /**
-     * @param  string  $name  The colliding skill/guideline name.
+     * @param  string  $name  The colliding skill name.
      * @param  list<string>  $vendors  Vendors that all publish this name.
      */
     public function __construct(

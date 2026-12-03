@@ -1120,6 +1120,70 @@ it('0.13.0: records a host guideline shadow ONLY when the vendor copy is tag-ELI
     }
 });
 
+it('ships same-named guidelines from two vendors instead of failing on a false collision', function (): void {
+    $root = makeEndToEndProject();
+    try {
+        $packages = [];
+        foreach (['acme/alpha' => 'Alpha core rules.', 'acme/beta' => 'Beta core rules.'] as $name => $body) {
+            $vendorPath = $root . '/vendor/' . $name;
+            mkdir($vendorPath . '/resources/boost/guidelines', 0o755, recursive: true);
+            file_put_contents($vendorPath . '/composer.json', '{"name":"' . $name . '","type":"library"}');
+            file_put_contents($vendorPath . '/resources/boost/guidelines/core.md', "# Core\n\n{$body}\n");
+            $packages[$name] = new PackageInfo($name, '1.0.0', $vendorPath);
+        }
+
+        writeBoostPhp($root, "return BoostConfig::configure()\n    ->withAgents([Agent::CLAUDE_CODE])\n    ->withAllowedVendors(['acme/alpha', 'acme/beta']);");
+        $result = SyncEngine::default(new InstalledPackages($packages))->sync($root);
+
+        expect($result->errors)
+            ->toBeEmpty();
+        $agents = (string) file_get_contents($root . '/AGENTS.md');
+        expect($agents)->toMatch('/Alpha core rules\.[\s\S]*Beta core rules\./');
+
+        file_put_contents($root . '/.ai/guidelines/core.md', "# Core\n\nHost core rules.\n");
+        $shadowed = SyncEngine::default(new InstalledPackages($packages))->sync($root);
+
+        expect($shadowed->hostGuidelineShadows)->toBe([
+            ['guideline' => 'core', 'shadowedVendor' => 'acme/alpha'],
+            ['guideline' => 'core', 'shadowedVendor' => 'acme/beta'],
+        ]);
+        $agents = (string) file_get_contents($root . '/AGENTS.md');
+        expect($agents)->toContain('Host core rules.')
+            ->and($agents)->not->toContain('Alpha core rules.')
+            ->and($agents)->not->toContain('Beta core rules.');
+    } finally {
+        rmTreeE2E($root);
+    }
+});
+
+it('fails the sync when one vendor ships two guidelines with the same file name in different folders', function (): void {
+    $root = makeEndToEndProject();
+    $vendorPath = $root . '/vendor/acme/alpha';
+    mkdir($vendorPath . '/resources/boost/guidelines/v4', 0o755, recursive: true);
+    try {
+        file_put_contents($vendorPath . '/composer.json', '{"name":"acme/alpha","type":"library"}');
+        file_put_contents($vendorPath . '/resources/boost/guidelines/core.md', "# Core\n\nCurrent rules.\n");
+        file_put_contents($vendorPath . '/resources/boost/guidelines/v4/core.md', "# Core\n\nVersion 4 rules.\n");
+        $packages = new InstalledPackages(['acme/alpha' => new PackageInfo('acme/alpha', '1.0.0', $vendorPath)]);
+
+        writeBoostPhp($root, "return BoostConfig::configure()\n    ->withAgents([Agent::CLAUDE_CODE])\n    ->withAllowedVendors(['acme/alpha']);");
+        $result = SyncEngine::default($packages)->sync($root);
+
+        expect($result->errors)->toHaveCount(1)
+            ->and($result->errors[0])->toContain('Package acme/alpha ships two guidelines named "core"');
+
+        // --force keeps the first copy in loader order.
+        $forced = SyncEngine::default($packages)->sync($root, force: true);
+        $agents = (string) file_get_contents($root . '/AGENTS.md');
+
+        expect($forced->errors)->toBeEmpty()
+            ->and($agents)->toContain('Current rules.')
+            ->and($agents)->not->toContain('Version 4 rules.');
+    } finally {
+        rmTreeE2E($root);
+    }
+});
+
 it('tag-filters a vendor guideline by its .boost-tags.yaml manifest entry', function (): void {
     $root = makeEndToEndProject();
     $vendorPath = $root . '/vendor/acme/db-pack';

@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 
+use SanderMuller\BoostCore\Skills\DuplicateGuidelineNameException;
 use SanderMuller\BoostCore\Skills\Guideline;
 use SanderMuller\BoostCore\Skills\GuidelineResolver;
 
@@ -46,7 +47,7 @@ it('records NO shadow when host and vendor guidelines have different names', fun
 
 it('records a shadow event PER vendor when multiple vendors publish the same guideline name (codex P2 — no collapse)', function (): void {
     $shadows = [];
-    (new GuidelineResolver())->resolve(
+    $resolved = (new GuidelineResolver())->resolve(
         [grGuideline('release-automation', null)],
         [
             'acme/a' => [grGuideline('release-automation', 'acme/a')],
@@ -56,10 +57,12 @@ it('records a shadow event PER vendor when multiple vendors publish the same gui
         $shadows,
     );
 
-    expect($shadows)->toBe([
-        ['guideline' => 'release-automation', 'shadowedVendor' => 'acme/a'],
-        ['guideline' => 'release-automation', 'shadowedVendor' => 'acme/b'],
-    ]);
+    expect($resolved)->toHaveCount(1)
+        ->and($resolved[0]->isHostAuthored())->toBeTrue()
+        ->and($shadows)->toBe([
+            ['guideline' => 'release-automation', 'shadowedVendor' => 'acme/a'],
+            ['guideline' => 'release-automation', 'shadowedVendor' => 'acme/b'],
+        ]);
 });
 
 it('records NO shadow when there is no host guideline of the vendor name (vendor simply ships)', function (): void {
@@ -133,4 +136,63 @@ it('#86: host guideline order is PRESERVED (not re-sorted by path) when vendors 
     expect($resolved[0]->name)->toBe('zeta')
         ->and($resolved[1]->name)->toBe('alpha')
         ->and($resolved[2]->sourceVendor)->toBe('acme/pack');
+});
+
+it('ships both guidelines when two vendors publish the same guideline name', function (): void {
+    $resolved = (new GuidelineResolver())->resolve(
+        [],
+        [
+            'acme/b' => [grGuideline('core', 'acme/b')],
+            'acme/a' => [grGuideline('core', 'acme/a')],
+        ],
+    );
+
+    expect(array_map(static fn (Guideline $g): ?string => $g->excludeKey(), $resolved))
+        ->toBe(['acme/a:core', 'acme/b:core']);
+});
+
+it('keeps a host guideline and a vendor guideline whose name looks like a vendor key apart', function (): void {
+    $resolved = (new GuidelineResolver())->resolve(
+        [grGuideline('acme/a:core', null)],
+        ['acme/a' => [grGuideline('core', 'acme/a')]],
+    );
+
+    expect(array_map(static fn (Guideline $g): string => ($g->sourceVendor ?? 'host') . ':' . $g->name, $resolved))
+        ->toBe(['host:acme/a:core', 'acme/a:core']);
+});
+
+it('throws when one vendor ships two guidelines with the same name, naming that vendor once', function (): void {
+    $first = new Guideline('core', null, [], 'first', 'acme/a/core.md', 'acme/a');
+    $second = new Guideline('core', null, [], 'second', 'acme/a/v4/core.md', 'acme/a');
+
+    (new GuidelineResolver())->resolve([], ['acme/a' => [$first, $second]]);
+})->throws(
+    DuplicateGuidelineNameException::class,
+    'Package acme/a ships two guidelines named "core" (acme/a/core.md and acme/a/v4/core.md).',
+);
+
+it('keeps the first of two same-named guidelines from one vendor under force', function (): void {
+    $first = new Guideline('core', null, [], 'first', 'acme/a/core.md', 'acme/a');
+    $second = new Guideline('core', null, [], 'second', 'acme/a/v4/core.md', 'acme/a');
+
+    $resolved = (new GuidelineResolver())->resolve([], ['acme/a' => [$first, $second]], force: true);
+
+    expect($resolved)->toBe([$first]);
+});
+
+it('lets a host guideline shadow a name one vendor ships twice without throwing', function (): void {
+    $shadows = [];
+    $resolved = (new GuidelineResolver())->resolve(
+        [grGuideline('core', null)],
+        ['acme/a' => [
+            new Guideline('core', null, [], 'first', 'acme/a/core.md', 'acme/a'),
+            new Guideline('core', null, [], 'second', 'acme/a/v4/core.md', 'acme/a'),
+        ]],
+        false,
+        $shadows,
+    );
+
+    expect($resolved)->toHaveCount(1)
+        ->and($resolved[0]->isHostAuthored())->toBeTrue()
+        ->and(array_column($shadows, 'shadowedVendor'))->toContain('acme/a');
 });

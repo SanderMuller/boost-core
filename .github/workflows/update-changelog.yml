@@ -17,13 +17,17 @@ jobs:
         with:
           ref: ${{ github.event.release.target_commitish }}
 
+      # Inserts the entry as text. stefanzweifel/changelog-updater-action
+      # rendered the whole file again, which added a blank line to every
+      # older code block on each release.
       - name: Update Changelog
-        uses: stefanzweifel/changelog-updater-action@v1
-        with:
-          latest-version: ${{ github.event.release.tag_name }}
-          release-notes: ${{ github.event.release.body }}
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_DATE: ${{ github.event.release.published_at }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+        run: .github/scripts/prepend-changelog.sh
 
-      # changelog-updater-action inserts the new `## [x.y.z]` section but
+      # prepend-changelog.sh inserts the new `## [x.y.z]` section but
       # leaves `## [Unreleased]` untouched, so dev-time entries accumulate
       # there and duplicate the release section. Drop everything between the
       # Unreleased heading and the next version heading.

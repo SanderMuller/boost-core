@@ -201,9 +201,12 @@ function rmTreeManifest(string $path): void
         return;
     }
 
-    /** @var array<int, string> $entries */
-    $entries = array_diff((array) scandir($path), ['.', '..']);
-    foreach ($entries as $entry) {
+    $entries = scandir($path);
+    if ($entries === false) {
+        return;
+    }
+
+    foreach (array_diff($entries, ['.', '..']) as $entry) {
         $full = $path . '/' . $entry;
         is_dir($full) ? rmTreeManifest($full) : unlink($full);
     }

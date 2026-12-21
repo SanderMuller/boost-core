@@ -140,10 +140,9 @@ function boostSrcClasses(): array
 {
     $srcDir = dirname(__DIR__, 3) . '/src';
     $classes = [];
-    /** @var iterable<SplFileInfo> $files */
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($srcDir, FilesystemIterator::SKIP_DOTS));
     foreach ($files as $file) {
-        if ($file->getExtension() !== 'php') {
+        if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
             continue;
         }
 

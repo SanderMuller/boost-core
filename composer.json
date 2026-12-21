@@ -26,7 +26,7 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "composer-runtime-api": "^2.2",
         "composer/semver": "^3.4",
         "laravel/prompts": "^0.3",

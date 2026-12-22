@@ -10,9 +10,6 @@ return Preset::package()
     ->withParameters([
         'type_coverage' => ['constant' => 0],
     ])
-    // The package's own Pest tests are global-namespace files, so PHPStan treats
-    // them as an external consumer of the engine's @internal classes.
-    ->withIgnoredError(message: '#internal (class|enum|interface|trait|method|property|constant|function)#', paths: ['tests/*'], reportUnmatched: false)
     // Pest's `$this->foo` in beforeEach binds dynamic properties on the test scope.
     ->withIgnoredError(identifier: 'property.notFound', paths: ['tests/*'], reportUnmatched: false)
     ->withIgnoredError(identifier: 'method.nonObject', paths: ['tests/*'], reportUnmatched: false)

@@ -39,6 +39,8 @@ jobs:
         include:
           - { php: '8.4', stability: prefer-lowest }
           - { php: '8.4', stability: prefer-stable }
+          - { php: '8.5', stability: prefer-stable }
+          - { php: '8.6', stability: prefer-stable }
 
     name: P${{ matrix.php }} - ${{ matrix.stability }}
 

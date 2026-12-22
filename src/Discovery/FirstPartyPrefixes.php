@@ -22,14 +22,14 @@ namespace SanderMuller\BoostCore\Discovery;
 final class FirstPartyPrefixes
 {
     /** @var list<string> */
-    private const PREFIXES = [
+    private const array PREFIXES = [
         'sandermuller/boost-',
         'sandermuller/package-boost-',
         'sandermuller/project-boost-',
     ];
 
     /** @var list<string> */
-    private const EXACT = [
+    private const array EXACT = [
         'sandermuller/project-boost',
     ];
 

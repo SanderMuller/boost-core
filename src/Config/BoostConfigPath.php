@@ -20,9 +20,9 @@ namespace SanderMuller\BoostCore\Config;
  */
 final readonly class BoostConfigPath
 {
-    public const ROOT = 'boost.php';
+    public const string ROOT = 'boost.php';
 
-    public const CONFIG_DIR = '.config/boost.php';
+    public const string CONFIG_DIR = '.config/boost.php';
 
     private function __construct(
         /** Absolute path of the config file to load / write. */

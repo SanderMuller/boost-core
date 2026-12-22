@@ -16,19 +16,19 @@ use Throwable;
  */
 final class RemoteExtractException extends RuntimeException
 {
-    public const MALFORMED = 'malformed';
+    public const string MALFORMED = 'malformed';
 
-    public const PATH_TRAVERSAL = 'path-traversal';
+    public const string PATH_TRAVERSAL = 'path-traversal';
 
-    public const ABSOLUTE_PATH = 'absolute-path';
+    public const string ABSOLUTE_PATH = 'absolute-path';
 
-    public const SYMLINK = 'symlink';
+    public const string SYMLINK = 'symlink';
 
-    public const SIZE_LIMIT = 'size-limit';
+    public const string SIZE_LIMIT = 'size-limit';
 
-    public const ENTRY_COUNT = 'entry-count';
+    public const string ENTRY_COUNT = 'entry-count';
 
-    public const DISK_FULL = 'disk-full';
+    public const string DISK_FULL = 'disk-full';
 
     public function __construct(
         string $message,

@@ -33,13 +33,13 @@ use SanderMuller\BoostCore\Config\BoostConfig;
  */
 final class SkillTagFilter
 {
-    private const KEEP = 'keep';
+    private const string KEEP = 'keep';
 
-    private const DROP_MALFORMED = 'malformed';
+    private const string DROP_MALFORMED = 'malformed';
 
-    private const DROP_EXCLUDED = 'excluded';
+    private const string DROP_EXCLUDED = 'excluded';
 
-    private const DROP_TAG_MISMATCH = 'tag-mismatch';
+    private const string DROP_TAG_MISMATCH = 'tag-mismatch';
 
     /**
      * The dropped skills come back grouped by reason so dependency rescue

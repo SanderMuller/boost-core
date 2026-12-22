@@ -19,9 +19,9 @@ use CurlHandle;
  */
 final class CurlHttpTransport implements HttpTransport
 {
-    private const TIMEOUT_SECONDS = 30;
+    private const int TIMEOUT_SECONDS = 30;
 
-    private const MAX_REDIRECTS = 5;
+    private const int MAX_REDIRECTS = 5;
 
     public function get(string $url, array $headers, ?string $destinationPath = null): HttpResponse
     {

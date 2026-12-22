@@ -48,13 +48,13 @@ final class RemoteOrphanPruner
      * (read as a fallback, then moved into the manifest dir on the next real
      * sync) — never written to any more.
      */
-    public const MANIFEST_FILE = '.boost-remote-manifest.json';
+    public const string MANIFEST_FILE = '.boost-remote-manifest.json';
 
     /**
      * The ledger basename inside the active sync-manifest dir
      * (`.boost/` or `.config/boost/`).
      */
-    public const MANIFEST_BASENAME = 'remote-manifest.json';
+    public const string MANIFEST_BASENAME = 'remote-manifest.json';
 
     /**
      * Absolute path of the orphan ledger for the active layout — inside the

@@ -26,7 +26,7 @@ use Throwable;
  */
 final readonly class RemoteSkillCache
 {
-    public const MOVING_REF_TTL_SECONDS = 24 * 60 * 60;
+    public const int MOVING_REF_TTL_SECONDS = 24 * 60 * 60;
 
     private string $cacheRoot;
 

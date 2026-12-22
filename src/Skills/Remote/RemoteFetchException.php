@@ -16,19 +16,19 @@ use Throwable;
  */
 final class RemoteFetchException extends RuntimeException
 {
-    public const NETWORK_UNREACHABLE = 'network-unreachable';
+    public const string NETWORK_UNREACHABLE = 'network-unreachable';
 
-    public const NOT_FOUND = 'not-found';
+    public const string NOT_FOUND = 'not-found';
 
-    public const SERVER_ERROR = 'server-error';
+    public const string SERVER_ERROR = 'server-error';
 
-    public const RATE_LIMITED = 'rate-limited';
+    public const string RATE_LIMITED = 'rate-limited';
 
-    public const UNAUTHORIZED = 'unauthorized';
+    public const string UNAUTHORIZED = 'unauthorized';
 
-    public const BAD_REDIRECT = 'bad-redirect';
+    public const string BAD_REDIRECT = 'bad-redirect';
 
-    public const MALFORMED_RESPONSE = 'malformed-response';
+    public const string MALFORMED_RESPONSE = 'malformed-response';
 
     public function __construct(
         string $message,

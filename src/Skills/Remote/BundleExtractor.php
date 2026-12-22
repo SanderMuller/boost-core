@@ -24,11 +24,11 @@ use ZipArchive;
  */
 final readonly class BundleExtractor
 {
-    public const MAX_ENTRIES = 10_000;
+    public const int MAX_ENTRIES = 10_000;
 
-    public const MAX_FILE_BYTES = 50 * 1024 * 1024;
+    public const int MAX_FILE_BYTES = 50 * 1024 * 1024;
 
-    public const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
+    public const int MAX_TOTAL_BYTES = 200 * 1024 * 1024;
 
     public function __construct(
         private int $maxEntries = self::MAX_ENTRIES,

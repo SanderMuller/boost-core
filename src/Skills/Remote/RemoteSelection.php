@@ -20,7 +20,7 @@ final class RemoteSelection
      * two skills apart, short enough that a row plus its annotations still fits
      * a normal terminal without wrapping.
      */
-    public const DESCRIPTION_WIDTH = 80;
+    public const int DESCRIPTION_WIDTH = 80;
 
     /**
      * Close the picked set over `boost-requires`, within this repo.

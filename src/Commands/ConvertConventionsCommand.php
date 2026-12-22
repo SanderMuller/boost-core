@@ -27,7 +27,7 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class ConvertConventionsCommand extends BoostBaseCommand
 {
-    private const CLAUDE_MD = 'CLAUDE.md';
+    private const string CLAUDE_MD = 'CLAUDE.md';
 
     protected function configure(): void
     {

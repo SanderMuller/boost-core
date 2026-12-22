@@ -20,7 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 final class SlotsCommand extends BoostBaseCommand
 {
-    private const USAGE_EXIT = 2;
+    private const int USAGE_EXIT = 2;
 
     protected function configure(): void
     {

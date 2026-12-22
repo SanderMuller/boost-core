@@ -31,7 +31,7 @@ namespace SanderMuller\BoostCore\Conventions;
  */
 final readonly class ConventionsInliner
 {
-    private const TOKEN = '/<!--(\\\\?)boost:conv\s+(.*?)-->/s';
+    private const string TOKEN = '/<!--(\\\\?)boost:conv\s+(.*?)-->/s';
 
     /**
      * Paired visible-default span: an open token, a VISIBLE DEFAULT, and an end
@@ -44,29 +44,29 @@ final readonly class ConventionsInliner
      * consumed as a bare unpaired token. `/s` lets the visible default span lines
      * (a `mode="yaml"` block inside an opt-in fence).
      */
-    private const PAIRED_TOKEN = '/<!--boost:conv\s+(.*?)-->(.*?)<!--boost:conv:end-->/s';
+    private const string PAIRED_TOKEN = '/<!--boost:conv\s+(.*?)-->(.*?)<!--boost:conv:end-->/s';
 
     /** The closing marker of a paired span. */
-    private const END_MARKER = '<!--boost:conv:end-->';
+    private const string END_MARKER = '<!--boost:conv:end-->';
 
     /** A line that opens a fenced code block (` ``` ` / ` ~~~ `). */
-    private const CTX_FENCE_OPEN = 'fence_open';
+    private const string CTX_FENCE_OPEN = 'fence_open';
 
     /** A line that closes the active fence. */
-    private const CTX_FENCE_CLOSE = 'fence_close';
+    private const string CTX_FENCE_CLOSE = 'fence_close';
 
     /**
      * A fence-marker-looking line INSIDE the active fence that does not close it
      * (a different/longer marker). Emitted verbatim — never resolved, even in an
      * opt-in fence — matching the original scanner exactly.
      */
-    private const CTX_FENCE_MARKER = 'fence_marker';
+    private const string CTX_FENCE_MARKER = 'fence_marker';
 
     /** Ordinary content inside the active fence. */
-    private const CTX_FENCE_BODY = 'fence_body';
+    private const string CTX_FENCE_BODY = 'fence_body';
 
     /** A line outside any fence. */
-    private const CTX_PROSE = 'prose';
+    private const string CTX_PROSE = 'prose';
 
     /**
      * @param  list<string>  $slotRoots  top-level convention roots (for the legacy runtime-ref scan)

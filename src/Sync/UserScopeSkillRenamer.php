@@ -30,10 +30,10 @@ use SanderMuller\BoostCore\Skills\SkillAsset;
  */
 final readonly class UserScopeSkillRenamer
 {
-    public const SUFFIX = '-user';
+    public const string SUFFIX = '-user';
 
     /** Agent Skills spec limit for a skill name. */
-    public const MAX_NAME_LENGTH = 64;
+    public const int MAX_NAME_LENGTH = 64;
 
     /**
      * @param  list<Skill>  $skills

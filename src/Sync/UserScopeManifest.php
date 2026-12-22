@@ -22,9 +22,9 @@ use JsonException;
  */
 final readonly class UserScopeManifest
 {
-    public const VERSION = 1;
+    public const int VERSION = 1;
 
-    public const DIR = '.boost/manifests';
+    public const string DIR = '.boost/manifests';
 
     /**
      * @param  array<string, string>  $entries  user-scope relative path => sha256

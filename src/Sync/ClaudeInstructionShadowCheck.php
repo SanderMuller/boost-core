@@ -22,9 +22,9 @@ use SanderMuller\BoostCore\Enums\Agent;
 final class ClaudeInstructionShadowCheck
 {
     /** Files that make Claude Code skip `AGENTS.md` under its default setting. */
-    public const SHADOWING_FILES = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'];
+    public const array SHADOWING_FILES = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'];
 
-    private const MESSAGE_PREFIX = 'boost-core writes Claude Code guidance to `AGENTS.md`';
+    private const string MESSAGE_PREFIX = 'boost-core writes Claude Code guidance to `AGENTS.md`';
 
     /**
      * The shadowing files present in the project root, or an empty list when

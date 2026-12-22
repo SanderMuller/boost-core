@@ -58,7 +58,7 @@ final class RemoteCommand extends BoostBaseCommand
      * `master` or `trunk`. An existing entry's version is never overwritten
      * by this default — see {@see resolveVersion()}.
      */
-    public const DEFAULT_VERSION = 'latest';
+    public const string DEFAULT_VERSION = 'latest';
 
     /**
      * Above this many bundle downloads, discovery asks before spending them.
@@ -68,7 +68,7 @@ final class RemoteCommand extends BoostBaseCommand
      * requests/hour) room for more than one run, while a repo of ordinary size
      * never sees the prompt.
      */
-    public const CONFIRM_DOWNLOAD_THRESHOLD = 25;
+    public const int CONFIRM_DOWNLOAD_THRESHOLD = 25;
 
     public function __construct(
         private readonly BoostConfigLoader $loader = new BoostConfigLoader(),

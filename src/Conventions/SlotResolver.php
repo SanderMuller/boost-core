@@ -32,7 +32,7 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class SlotResolver
 {
-    private const MODES = ['inline', 'bullets', 'yaml', 'json'];
+    private const array MODES = ['inline', 'bullets', 'yaml', 'json'];
 
     /**
      * @param  array<string, mixed>  $conventions     declared values from boost.php (nested)

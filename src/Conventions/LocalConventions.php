@@ -11,7 +11,7 @@ namespace SanderMuller\BoostCore\Conventions;
  */
 final readonly class LocalConventions
 {
-    public const USER_LABEL = 'user conventions file';
+    public const string USER_LABEL = 'user conventions file';
 
     /**
      * @param  array<string, mixed>  $user  decoded user-file values ([] when the file is absent, unusable or the layer is disabled)

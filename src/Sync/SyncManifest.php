@@ -40,20 +40,20 @@ use JsonException;
  */
 final readonly class SyncManifest
 {
-    public const RELATIVE_PATH = '.boost/manifest.json';
+    public const string RELATIVE_PATH = '.boost/manifest.json';
 
-    public const DIR = '.boost';
+    public const string DIR = '.boost';
 
     /**
      * The runtime-state dir when the project's `boost.php` lives under `.config/`
      * — the manifest moves to `.config/boost/` so all boost artifacts group under
      * `.config/` (tracked `.config/boost.php` + gitignored `.config/boost/`).
      */
-    public const CONFIG_DIR = '.config/boost';
+    public const string CONFIG_DIR = '.config/boost';
 
-    public const VERSION = 1;
+    public const int VERSION = 1;
 
-    public const PROVENANCE_ENGINE = 'engine';
+    public const string PROVENANCE_ENGINE = 'engine';
 
     /**
      * Provenance prefix for FileEmitter outputs — `emitter:<fqcn>`.
@@ -64,14 +64,14 @@ final readonly class SyncManifest
      * purposes (the engine runs emitters during sync, so bare-CLI reproduces
      * the set — unlike wrapper paths).
      */
-    public const PROVENANCE_EMITTER_PREFIX = 'emitter:';
+    public const string PROVENANCE_EMITTER_PREFIX = 'emitter:';
 
     /** FileEmitter output — fully generated, owned IFF listed. */
-    public const CATEGORY_FILE = 'file';
+    public const string CATEGORY_FILE = 'file';
 
-    public const CATEGORY_GUIDANCE = 'guidance';
+    public const string CATEGORY_GUIDANCE = 'guidance';
 
-    private const SOURCE_PREFIXES = ['.ai/', 'resources/boost/'];
+    private const array SOURCE_PREFIXES = ['.ai/', 'resources/boost/'];
 
     /**
      * @param  array<string, ManifestEntry>  $entries  keyed by project-relative path

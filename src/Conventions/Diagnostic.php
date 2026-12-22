@@ -20,13 +20,13 @@ use InvalidArgumentException;
  */
 final readonly class Diagnostic
 {
-    public const LEVEL_ERROR = 'error';
+    public const string LEVEL_ERROR = 'error';
 
-    public const LEVEL_WARNING = 'warning';
+    public const string LEVEL_WARNING = 'warning';
 
-    public const LEVEL_INFO = 'info';
+    public const string LEVEL_INFO = 'info';
 
-    private const LEVELS = [self::LEVEL_ERROR, self::LEVEL_WARNING, self::LEVEL_INFO];
+    private const array LEVELS = [self::LEVEL_ERROR, self::LEVEL_WARNING, self::LEVEL_INFO];
 
     public function __construct(
         public string $level,

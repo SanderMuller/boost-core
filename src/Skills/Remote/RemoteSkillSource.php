@@ -21,12 +21,12 @@ use InvalidArgumentException;
 final readonly class RemoteSkillSource
 {
     /** @internal Engine mode discriminator — consumers pick mode via the factories. */
-    public const MODE_BUNDLE = 'bundle';
+    public const string MODE_BUNDLE = 'bundle';
 
     /** @internal Engine mode discriminator — consumers pick mode via the factories. */
-    public const MODE_PATH = 'path';
+    public const string MODE_PATH = 'path';
 
-    private const SOURCE_PATTERN = '/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/';
+    private const string SOURCE_PATTERN = '/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/';
 
     /**
      * Whether `$source` matches the `<owner>/<repo>` shape this class accepts.

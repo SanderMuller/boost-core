@@ -30,14 +30,14 @@ namespace SanderMuller\BoostCore\Conventions;
  */
 final readonly class EffectiveConventions
 {
-    public const SOURCE_PROJECT = 'boost.php';
+    public const string SOURCE_PROJECT = 'boost.php';
 
-    public const SOURCE_USER = 'user';
+    public const string SOURCE_USER = 'user';
 
-    public const SOURCE_PROJECT_LOCAL = 'boost.local.json';
+    public const string SOURCE_PROJECT_LOCAL = 'boost.local.json';
 
     /** Drop-and-revalidate rounds per layer. When they run out, the rest of the layer is dropped with a warning. */
-    private const MAX_ROUNDS = 32;
+    private const int MAX_ROUNDS = 32;
 
     /**
      * @param  array<string, mixed>  $values  the merged values

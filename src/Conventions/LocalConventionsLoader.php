@@ -21,9 +21,9 @@ use stdClass;
  */
 final readonly class LocalConventionsLoader
 {
-    public const PROJECT_FILE = 'boost.local.json';
+    public const string PROJECT_FILE = 'boost.local.json';
 
-    public const USER_FILE = 'boost/conventions.json';
+    public const string USER_FILE = 'boost/conventions.json';
 
     /**
      * @param  string  $configPath  absolute path of the resolved `boost.php`; `boost.local.json` is read from its directory

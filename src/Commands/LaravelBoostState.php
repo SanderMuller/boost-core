@@ -21,7 +21,7 @@ use SanderMuller\BoostCore\Enums\Agent;
  */
 final class LaravelBoostState
 {
-    public const FILE = 'boost.json';
+    public const string FILE = 'boost.json';
 
     /**
      * The agents laravel/boost is configured for, translated to boost-core's enum.

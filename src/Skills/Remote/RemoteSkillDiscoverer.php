@@ -27,7 +27,7 @@ use SanderMuller\BoostCore\Skills\FrontmatterParser;
 final readonly class RemoteSkillDiscoverer
 {
     /** The Anthropic Claude Code Skills bundle extension. */
-    private const ASSET_SUFFIX = '.skill';
+    private const string ASSET_SUFFIX = '.skill';
 
     public function __construct(
         private RemoteFetcher $fetcher,

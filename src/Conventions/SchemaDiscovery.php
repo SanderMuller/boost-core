@@ -24,7 +24,7 @@ use SanderMuller\BoostCore\Sync\InstalledPackages;
  */
 final readonly class SchemaDiscovery
 {
-    private const SCHEMA_REL_PATH = 'resources/boost/conventions-schema.json';
+    private const string SCHEMA_REL_PATH = 'resources/boost/conventions-schema.json';
 
     public function __construct(
         private InstalledPackages $packages,

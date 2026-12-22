@@ -28,16 +28,16 @@ final class CoexistenceReporter
      * presence in a NON-boost-owned guidance file is a precise foreign-writer signal —
      * one that works with or without a boost manifest (the primary just-installed case).
      */
-    private const LARAVEL_BOOST_MARKER = '<laravel-boost-guidelines>';
+    private const string LARAVEL_BOOST_MARKER = '<laravel-boost-guidelines>';
 
-    private const WRAPPER_PACKAGE = 'sandermuller/project-boost-laravel';
+    private const string WRAPPER_PACKAGE = 'sandermuller/project-boost-laravel';
 
     /**
      * The wrapper release that introduced `project-boost:reconcile` — the guided
      * takeover purpose-built for foreign-seeded files. Below this, the command does
      * not exist, so the foreign-seeded warning must steer to `project-boost:sync`.
      */
-    private const RECONCILE_MIN_WRAPPER_VERSION = '1.1.0';
+    private const string RECONCILE_MIN_WRAPPER_VERSION = '1.1.0';
 
     /**
      * The wrapper release whose `project-boost:sync` retires laravel/boost's
@@ -46,7 +46,7 @@ final class CoexistenceReporter
      * to differ. Verified against the published tags: `src/Coexistence/` and the
      * `--keep-boost-json` flag are absent at 1.2.0 and present at 1.3.0.
      */
-    private const BOOST_JSON_REMOVAL_MIN_WRAPPER_VERSION = '1.3.0';
+    private const string BOOST_JSON_REMOVAL_MIN_WRAPPER_VERSION = '1.3.0';
 
     public function report(SymfonyStyle $io, string $projectRoot, InstalledPackages $packages, bool $inConfigDir, ?string $skillsPath = null): void
     {

@@ -20,11 +20,11 @@ use SanderMuller\BoostCore\Sync\PackageInfo;
  */
 final readonly class VendorScanner
 {
-    private const DEFAULT_SKILLS_PATH = 'resources/boost/skills';
+    private const string DEFAULT_SKILLS_PATH = 'resources/boost/skills';
 
-    private const DEFAULT_GUIDELINES_PATH = 'resources/boost/guidelines';
+    private const string DEFAULT_GUIDELINES_PATH = 'resources/boost/guidelines';
 
-    private const DEFAULT_SUBAGENTS_PATH = 'resources/boost/subagents';
+    private const string DEFAULT_SUBAGENTS_PATH = 'resources/boost/subagents';
 
     public function __construct(
         private InstalledPackages $packages,

@@ -19,13 +19,13 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class ConventionsBlockEmitter
 {
-    public const H2_HEADING = '## Project Conventions';
+    public const string H2_HEADING = '## Project Conventions';
 
-    public const START_MARKER = '<!-- boost-core:conventions:start -->';
+    public const string START_MARKER = '<!-- boost-core:conventions:start -->';
 
-    public const END_MARKER = '<!-- boost-core:conventions:end -->';
+    public const string END_MARKER = '<!-- boost-core:conventions:end -->';
 
-    public const EXPLAINER = '<!-- Managed by boost-core. Edit the YAML between the markers; do not remove or move the markers. -->';
+    public const string EXPLAINER = '<!-- Managed by boost-core. Edit the YAML between the markers; do not remove or move the markers. -->';
 
     private ManagedRegion $region;
 

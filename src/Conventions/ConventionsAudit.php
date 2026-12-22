@@ -16,11 +16,11 @@ namespace SanderMuller\BoostCore\Conventions;
  */
 final readonly class ConventionsAudit
 {
-    public const DECLARED = 'declared';
+    public const string DECLARED = 'declared';
 
-    public const SCHEMA_DEFAULT = 'schema-default';
+    public const string SCHEMA_DEFAULT = 'schema-default';
 
-    public const MISSING = 'missing';
+    public const string MISSING = 'missing';
 
     /**
      * @param  array<string, mixed>  $conventions     declared values from boost.php

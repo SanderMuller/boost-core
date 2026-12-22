@@ -21,11 +21,11 @@ namespace SanderMuller\BoostCore\Conventions;
  */
 final readonly class SlotResolution
 {
-    public const PROVENANCE_DECLARED = 'declared';
+    public const string PROVENANCE_DECLARED = 'declared';
 
-    public const PROVENANCE_SCHEMA_DEFAULT = 'schema-default';
+    public const string PROVENANCE_SCHEMA_DEFAULT = 'schema-default';
 
-    public const PROVENANCE_FALLBACK = 'fallback';
+    public const string PROVENANCE_FALLBACK = 'fallback';
 
     private function __construct(
         public bool $ok,

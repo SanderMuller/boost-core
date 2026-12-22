@@ -31,11 +31,11 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class GuidanceComposer
 {
-    private const GUIDELINES_START = '<!-- boost-core:guidelines:start -->';
+    private const string GUIDELINES_START = '<!-- boost-core:guidelines:start -->';
 
-    private const GUIDELINES_END = '<!-- boost-core:guidelines:end -->';
+    private const string GUIDELINES_END = '<!-- boost-core:guidelines:end -->';
 
-    private const GUIDELINES_NOTE = '<!-- Managed by boost-core. Do not remove or move these markers. Content outside is operator-owned. -->';
+    private const string GUIDELINES_NOTE = '<!-- Managed by boost-core. Do not remove or move these markers. Content outside is operator-owned. -->';
 
     public function __construct(
         private ManagedRegion $guidelinesRegion = new ManagedRegion(

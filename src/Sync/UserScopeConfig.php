@@ -16,7 +16,7 @@ use Throwable;
  */
 final readonly class UserScopeConfig
 {
-    public const FILE = '.boost/user-scope.php';
+    public const string FILE = '.boost/user-scope.php';
 
     /**
      * @param  array<string, list<string>>  $skills  package name => selected skill names

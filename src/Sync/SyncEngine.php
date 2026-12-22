@@ -89,7 +89,7 @@ final readonly class SyncEngine
      *
      * @var list<string>
      */
-    public const RETIRED_COPILOT_PATHS = [
+    public const array RETIRED_COPILOT_PATHS = [
         '.github/copilot-instructions.md', // Copilot reads root AGENTS.md
         '.github/skills',                  // Copilot reads .agents/skills via shared pool
     ];

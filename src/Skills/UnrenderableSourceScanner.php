@@ -39,7 +39,7 @@ final readonly class UnrenderableSourceScanner
      * them (and advising "rename to .md") would be misleading noise, especially
      * for auxiliary files a vendor ships that the consumer can't act on.
      */
-    private const ASSET_EXTENSIONS = [
+    private const array ASSET_EXTENSIONS = [
         'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'bmp',
         'zip', 'tar', 'gz', 'tgz', 'bz2', '7z',
         'pdf', 'json', 'yaml', 'yml', 'xml', 'toml', 'lock', 'ini', 'csv', 'tsv',

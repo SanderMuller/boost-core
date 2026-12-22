@@ -28,7 +28,7 @@ use SanderMuller\BoostCore\Sync\InstalledPackages;
  */
 final readonly class ConventionTokenLeakScanner
 {
-    private const RESYNC_REMEDY = 're-sync with boost-core ≥0.15';
+    private const string RESYNC_REMEDY = 're-sync with boost-core ≥0.15';
 
     public function __construct(
         private ConventionsInliner $inliner,

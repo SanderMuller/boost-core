@@ -28,7 +28,7 @@ final class SkillSourceScope
      * `SKILL.blade.php`, …). Uppercase by convention, matched case-sensitively
      * to mirror the prior `SKILL.*` Finder glob.
      */
-    private const ENTRY_PREFIX = 'SKILL.';
+    private const string ENTRY_PREFIX = 'SKILL.';
 
     public static function isSkillSource(SplFileInfo $file): bool
     {

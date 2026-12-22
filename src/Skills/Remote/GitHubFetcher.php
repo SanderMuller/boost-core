@@ -27,16 +27,16 @@ namespace SanderMuller\BoostCore\Skills\Remote;
  */
 final readonly class GitHubFetcher implements RemoteFetcher
 {
-    private const API_HOSTS = ['api.github.com', 'codeload.github.com'];
+    private const array API_HOSTS = ['api.github.com', 'codeload.github.com'];
 
-    private const ASSET_HOST_SUFFIX = '.githubusercontent.com';
+    private const string ASSET_HOST_SUFFIX = '.githubusercontent.com';
 
-    private const ACCEPT_JSON = 'application/vnd.github+json';
+    private const string ACCEPT_JSON = 'application/vnd.github+json';
 
-    private const GH_API_VERSION = '2022-11-28';
+    private const string GH_API_VERSION = '2022-11-28';
 
     /** The Anthropic Claude Code Skills bundle extension. */
-    private const SKILL_ASSET_SUFFIX = '.skill';
+    private const string SKILL_ASSET_SUFFIX = '.skill';
 
     private ?string $token;
 

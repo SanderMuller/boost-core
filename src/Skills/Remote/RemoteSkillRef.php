@@ -24,7 +24,7 @@ use InvalidArgumentException;
  */
 final readonly class RemoteSkillRef
 {
-    private const NAME_PATTERN = '/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/';
+    private const string NAME_PATTERN = '/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/';
 
     public function __construct(
         public string $name,

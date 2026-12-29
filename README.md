@@ -330,8 +330,9 @@ return BoostConfig::configure()
     ]);
 ```
 
-Skills consume a slot either with an inline `<!--boost:conv path="…" mode="…"-->`
-token, resolved into the emitted file, or via the rendered `## Project Conventions`
+Skills, subagents and guidelines consume a slot with an inline
+`<!--boost:conv path="…" mode="…"-->` token, resolved into the emitted file. Skills
+and guidelines can also read the rendered `## Project Conventions`
 block in `AGENTS.md`. `boost validate --strict` hard-fails CI on a leaked token.
 
 **See [the conventions docs](https://sandermuller.github.io/boost-core/guide/conventions)** for the full reference:

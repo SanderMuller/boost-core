@@ -106,10 +106,12 @@ Search only the project <!--boost:conv path="github.repo" mode="inline"-->of thi
 
 - Use the paired form with a visible default. An older engine copies the body as it
   is, and the agent then reads the default.
-- A token in the frontmatter is not filled in.
+- A token in the frontmatter is not filled in. `boost sync --check` and
+  `boost validate --strict` report it as a leaked token and fail.
 - The value is always the one in `boost.php`. The per-developer conventions files
   apply to skills only.
-- A token that fails to resolve fails `boost sync --check` and `boost validate --strict`.
+- A token that does not resolve fails `boost sync`, `boost sync --check` and
+  `boost validate --strict`.
 
 ## Filtering and dependencies
 

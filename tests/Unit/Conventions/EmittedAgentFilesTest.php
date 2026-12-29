@@ -81,6 +81,8 @@ it('scans the subagents boost wrote, and not a hand-written one', function (): v
         $relatives = array_map(static fn (array $f): string => $f['relative'], $files);
 
         expect($relatives)->toContain('.claude/agents/boost/acme__pack/reviewer.md')
+            ->toContain('AGENTS.md')
+            ->toContain('.claude/skills/foo/SKILL.md')
             ->not->toContain('.claude/agents/mine.md');
     } finally {
         emittedFilesCleanup($dir);

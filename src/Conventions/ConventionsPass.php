@@ -12,8 +12,8 @@ use SanderMuller\BoostCore\Sync\SyncManifest;
  * The conventions build for one sync transaction.
  *
  * Discovers the conventions schema ONCE and builds the collaborators the sync
- * needs: the slot {@see ConventionsInliner} (run over vendor + host skills AND
- * assembled guidance), the rendered `## Project Conventions` `section` (null when
+ * needs: the slot {@see ConventionsInliner} (run over vendor + host skills,
+ * subagents AND assembled guidance), the rendered `## Project Conventions` `section` (null when
  * no allowlisted vendor ships a schema; the drop-gate later decides whether it is
  * actually written), discovery `diagnostics`, and the {@see ConventionTokenLeakScanner}.
  *
@@ -22,7 +22,8 @@ use SanderMuller\BoostCore\Sync\SyncManifest;
  *
  * **Two views of the values.** The project values (`$config->conventions`) feed
  * everything that lands in a TRACKED file: the guidance bodies, the rendered
- * section, and the block drop gate. The effective values (project plus the
+ * section, and the block drop gate. They feed the subagent bodies too, although
+ * those files are gitignored. The effective values (project plus the
  * per-developer {@see LocalConventions}, see {@see EffectiveConventions}) feed
  * only the written skill bodies, which live in gitignored directories. So a
  * local file never changes a tracked byte, and `sync --check` gives the same

@@ -272,8 +272,8 @@ final class DoctorCommand extends BoostBaseCommand
     }
 
     /**
-     * Conventions-token observability: scan EMITTED agent files (guidance +
-     * per-agent SKILL.md, active agents only, incl. gitignored copies) for raw /
+     * Conventions-token observability: scan EMITTED agent files (guidance,
+     * per-agent SKILL.md + subagents, active agents only, incl. gitignored copies) for raw /
      * unresolved `boost:conv` tokens that leaked instead of resolving. Dominant
      * cause: a token-bearing skill synced by an engine that copies the token
      * verbatim (no error). Advisory — doctor never fails the build; `boost

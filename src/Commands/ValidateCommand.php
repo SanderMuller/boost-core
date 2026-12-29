@@ -67,7 +67,7 @@ final class ValidateCommand extends BoostBaseCommand
         $verboseInfo = $output->isVerbose();
 
         // Conventions-token observability: on-disk leak scan over the
-        // EMITTED set (guidance + per-agent SKILL.md, incl. gitignored copies).
+        // EMITTED set (guidance, SKILL.md + subagents, incl. gitignored copies).
         // Runs regardless of declared schemas — a surviving `boost:conv` fence
         // opener is a leak with or without a live schema, and prose tokens still
         // classify (unknown-slot when no schema is composed). Each leak is an

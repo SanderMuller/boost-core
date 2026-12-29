@@ -77,13 +77,16 @@ final readonly class LocalConventionsSandbox
         file_put_contents($this->root . '/.ai/skills/check/SKILL.md', "---\nname: check\ndescription: Check the app.\n---\n" . $body);
     }
 
-    public function writeSubagent(string $body): void
+    /**
+     * @param  string  $frontmatter  extra frontmatter lines, each ending in a newline
+     */
+    public function writeSubagent(string $body, string $frontmatter = ''): void
     {
         if (! is_dir($this->root . '/.ai/subagents')) {
             mkdir($this->root . '/.ai/subagents', 0o755, true);
         }
 
-        file_put_contents($this->root . '/.ai/subagents/reviewer.md', "---\nname: reviewer\ndescription: Reviews.\n---\n" . $body);
+        file_put_contents($this->root . '/.ai/subagents/reviewer.md', "---\nname: reviewer\ndescription: Reviews.\n{$frontmatter}---\n" . $body);
     }
 
     /**

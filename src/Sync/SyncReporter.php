@@ -98,7 +98,7 @@ final readonly class SyncReporter
      * SUCCESS otherwise. A config that fails to (re)load is a no-op here — that
      * failure already surfaced on the sync itself.
      */
-    private function conventionTokenLeakError(SymfonyStyle $io, string $projectRoot, ?string $configFile): int
+    private function conventionTokenLeakError(SymfonyStyle $io, SyncResult $result, string $projectRoot, ?string $configFile): int
     {
         $config = $this->loadConfigQuietly($projectRoot, $configFile);
         if (! $config instanceof BoostConfig) {
@@ -106,7 +106,7 @@ final readonly class SyncReporter
         }
 
         $leaks = ConventionTokenLeakScanner::fromConfig(InstalledPackages::fromComposer(), $config)
-            ->errorDiagnostics($projectRoot, $config);
+            ->errorDiagnostics($projectRoot, $config, $result->renderedPaths());
         if ($leaks === []) {
             return Command::SUCCESS;
         }
@@ -173,7 +173,7 @@ final readonly class SyncReporter
         // correctness leak the inline self-check above can't see, since that content
         // was never written). Plain sync stays lenient — this is the CI gate only.
         if ($checkOnly) {
-            $leak = $this->conventionTokenLeakError($io, $projectRoot, $configFile);
+            $leak = $this->conventionTokenLeakError($io, $result, $projectRoot, $configFile);
             if ($leak !== Command::SUCCESS) {
                 return new SyncReportOutcome(false, false, true, false, Command::FAILURE);
             }

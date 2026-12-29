@@ -1106,6 +1106,7 @@ final readonly class SyncEngine
             conventionsBlockKept: $guidanceResult['conventionsBlockKept'],
             conventionsKeepReasons: $guidanceResult['conventionsKeepReasons'],
             conventionsEvaluated: $guidanceResult['conventionsEvaluated'],
+            unchangedGuidancePaths: $guidanceResult['unchangedGuidancePaths'],
         );
     }
 

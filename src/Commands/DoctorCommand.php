@@ -133,7 +133,7 @@ final class DoctorCommand extends BoostBaseCommand
         $driftResult = $this->reportDrift($io, $projectRoot, $configOverride);
         $this->reportShadows($io, $driftResult);
         $this->reportConventionsBlock($io, $driftResult);
-        $this->reportConventionTokenLeaks($io, $projectRoot, $config);
+        $this->reportConventionTokenLeaks($io, $projectRoot, $config, $driftResult);
         $this->reportAgentDirSymlinks($io, $projectRoot);
         (new ClaudeInstructionReporter())->report($io, $driftResult);
         (new SubagentReporter())->report($io, $projectRoot, $config, $this->injectedPackages, $configOverride);
@@ -279,10 +279,10 @@ final class DoctorCommand extends BoostBaseCommand
      * verbatim (no error). Advisory — doctor never fails the build; `boost
      * validate` is the enforcing gate. Quiet on clean, matching sibling checks.
      */
-    private function reportConventionTokenLeaks(SymfonyStyle $io, string $projectRoot, BoostConfig $config): void
+    private function reportConventionTokenLeaks(SymfonyStyle $io, string $projectRoot, BoostConfig $config, ?SyncResult $driftResult): void
     {
         $packages = $this->injectedPackages ?? InstalledPackages::fromComposer();
-        $leaks = ConventionTokenLeakScanner::fromConfig($packages, $config)->scanEmitted($projectRoot, $config);
+        $leaks = ConventionTokenLeakScanner::fromConfig($packages, $config)->scanEmitted($projectRoot, $config, $driftResult?->renderedPaths() ?? []);
 
         $io->section('Conventions tokens');
 

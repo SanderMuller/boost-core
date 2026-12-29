@@ -189,7 +189,7 @@ final readonly class ConventionsPass
 
             $body = $this->effectiveSkillBody($skill, $result, $selfCheck);
             $out[] = $skill->withBody($body);
-            $selfCheck = [...$selfCheck, ...$this->selfCheck('skill: ' . $skill->name, $body)];
+            $selfCheck = [...$selfCheck, ...$this->selfCheck('skill: ' . $skill->name, $body, $result->errors)];
         }
 
         return ['skills' => $out, 'requiresRuntime' => $requiresRuntime, 'errors' => $errors, 'inlinedAny' => $inlinedAny, 'selfCheck' => $selfCheck, 'keepReasons' => $keepReasons];
@@ -216,7 +216,7 @@ final readonly class ConventionsPass
         foreach ($subagents as $subagent) {
             $result = $this->inliner->inline($subagent->body);
             $errors = [...$errors, ...$result->errors];
-            $selfCheck = [...$selfCheck, ...$this->selfCheck('subagent: ' . $subagent->name, $result->body)];
+            $selfCheck = [...$selfCheck, ...$this->selfCheck('subagent: ' . $subagent->name, $result->body, $result->errors)];
             $out[] = $subagent->withBody($result->body);
         }
 
@@ -280,7 +280,7 @@ final readonly class ConventionsPass
             $result = $this->inliner->inline($info['body']);
             $guidanceFiles[$file]['body'] = $result->body;
             $errors = [...$errors, ...$result->errors];
-            $selfCheck = [...$selfCheck, ...$this->selfCheck($file, $result->body)];
+            $selfCheck = [...$selfCheck, ...$this->selfCheck($file, $result->body, $result->errors)];
             if ($result->inlinedAny) {
                 $anyInlined = true;
             }
@@ -356,12 +356,18 @@ final readonly class ConventionsPass
      * freshly-rendered body, made positional with a `<label>:<line>` locator.
      * Reuses {@see ConventionsInliner::scanLeaks()} so sync-time, doctor, and
      * validate classify identically. Warnings only — the gate stays the recorded
-     * token errors. On a healthy render it emits nothing.
+     * token errors. On a healthy render it emits nothing: a token that is raw
+     * there was escaped in the source, so it is meant to be literal.
      *
+     * @param  list<string>  $errors  the render errors of this body
      * @return list<Diagnostic>
      */
-    private function selfCheck(string $label, string $body): array
+    private function selfCheck(string $label, string $body, array $errors): array
     {
+        if ($errors === []) {
+            return [];
+        }
+
         $out = [];
         foreach ($this->inliner->scanLeaks($body) as $hit) {
             $where = $label . ':' . $hit->line;

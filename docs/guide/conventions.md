@@ -185,7 +185,9 @@ comment in the emitted file, so the agent reads the literal token instead of the
 value. The usual cause is a token-bearing vendor skill synced by a consumer still
 on boost-core < 0.15 (the old engine copies the token verbatim). Detection is
 prose-scoped: a token inside a plain code fence or inline-code span is an
-intentional literal and is never flagged.
+intentional literal and is never flagged. To show a token as text in prose, escape it:
+`<!--\boost:conv …-->`. boost removes the backslash and does not flag the token, as long
+as the synced file is up to date.
 
 **Keep-reasons.** When the block is kept, boost-core names the single artifact
 still holding it open (a skill or guidance file) and its cause: a legacy

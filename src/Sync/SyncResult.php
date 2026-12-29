@@ -15,7 +15,7 @@ use SanderMuller\BoostCore\Conventions\KeepReason;
  * `$hostShadows` (list of `array{skill: string, shadowedVendor: string}`),
  * and the methods `hasErrors()`, `countByAction()`, `countEmittersByAction()`,
  * `renderDeleteAttribution()`. The conventions-* properties + `$conventionsKeepReasons`
- * are engine-internal detail, not part of the frozen surface.
+ * + `$unchangedGuidancePaths` + `renderedPaths()` are engine-internal detail, not part of the frozen surface.
  */
 final readonly class SyncResult
 {
@@ -57,6 +57,8 @@ final readonly class SyncResult
      *         guidance write — in which case `conventionsBlockKept` is the default
      *         false but says nothing, so a reader must treat the block state as
      *         unknown rather than "dropped".
+     * @param  list<string>  $unchangedGuidancePaths  Guidance files that already held
+     *         what this sync renders. `$writes` leaves them out.
      */
     public function __construct(
         public array $writes,
@@ -70,7 +72,32 @@ final readonly class SyncResult
         public bool $conventionsBlockKept = false,
         public array $conventionsKeepReasons = [],
         public bool $conventionsEvaluated = false,
+        public array $unchangedGuidancePaths = [],
     ) {}
+
+    /**
+     * Files whose content on disk is exactly what this sync renders. Empty after
+     * an error, because a failed render can leave a raw token in its output.
+     *
+     * @internal
+     *
+     * @return list<string>
+     */
+    public function renderedPaths(): array
+    {
+        if ($this->hasErrors()) {
+            return [];
+        }
+
+        $paths = $this->unchangedGuidancePaths;
+        foreach ($this->writes as $write) {
+            if ($write->action === WriteAction::UNCHANGED) {
+                $paths[] = $write->relativePath;
+            }
+        }
+
+        return $paths;
+    }
 
     public function hasDrift(): bool
     {

@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 
+use SanderMuller\BoostCore\Config\BoostConfig;
 use SanderMuller\BoostCore\Config\BoostConfigBuilder;
 use SanderMuller\BoostCore\Config\BoostConfigLoader;
 use SanderMuller\BoostCore\Config\BoostConfigWriteException;
@@ -171,8 +172,8 @@ PHP);
             ->toContain('* Docs: https://github.com/sandermuller/boost-core')
             ->toContain('// Which AI agents to publish to.')
             ->toContain('// Vendors allowed to publish.')
-            ->toContain('use SanderMuller\BoostCore\Config\BoostConfig;')
-            ->toContain('use SanderMuller\BoostCore\Enums\Agent;');
+            ->toContain('use ' . BoostConfig::class . ';')
+            ->toContain('use ' . Agent::class . ';');
     } finally {
         @unlink($path);
     }

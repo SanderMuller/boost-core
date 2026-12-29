@@ -5,7 +5,16 @@ All notable changes to `sandermuller/boost-core` will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/sandermuller/boost-core/compare/1.16.0...HEAD)
+## [Unreleased](https://github.com/sandermuller/boost-core/compare/1.16.1...HEAD)
+
+## [1.16.1](https://github.com/sandermuller/boost-core/compare/1.16.0...1.16.1) - 2026-12-29
+
+### Fixed
+
+- `boost sync --check`, `boost validate --strict` and `boost doctor` no longer report an escaped conventions token (`<!--\boost:conv …-->`) as a leak when the synced file is up to date (#27).
+- `boost sync` no longer warns that an escaped token was left raw (#27).
+
+**Full changelog:** https://github.com/SanderMuller/boost-core/compare/1.16.0...1.16.1
 
 ## [1.16.0](https://github.com/sandermuller/boost-core/compare/1.15.2...1.16.0) - 2026-12-29
 

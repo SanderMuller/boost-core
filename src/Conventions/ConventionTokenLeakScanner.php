@@ -4,6 +4,7 @@ namespace SanderMuller\BoostCore\Conventions;
 
 use SanderMuller\BoostCore\Config\BoostConfig;
 use SanderMuller\BoostCore\Sync\InstalledPackages;
+use SanderMuller\BoostCore\Sync\SyncResult;
 
 /**
  * Classifies conventions-token leaks in emitted content.
@@ -50,17 +51,25 @@ final readonly class ConventionTokenLeakScanner
      * SKILL.md + boost-written subagents, incl. gitignored copies) and return all classified leaks. The
      * shared on-disk audit behind `boost doctor` and `boost validate`.
      *
+     * An escaped token is written as a literal, which looks the same on disk as a
+     * token that leaked. `$renderedPaths` tells them apart: see
+     * {@see SyncResult::renderedPaths()}. In such a file only the frontmatter can
+     * hold a leak, because the inliner does not read it.
+     *
+     * @param  list<string>  $renderedPaths
      * @return list<TokenLeak>
      */
-    public function scanEmitted(string $projectRoot, BoostConfig $config, ?EmittedAgentFiles $files = null): array
+    public function scanEmitted(string $projectRoot, BoostConfig $config, array $renderedPaths = []): array
     {
-        $files ??= EmittedAgentFiles::default();
-
         $leaks = [];
-        foreach ($files->forConfig($projectRoot, $config) as $file) {
+        foreach (EmittedAgentFiles::default()->forConfig($projectRoot, $config) as $file) {
             $content = @file_get_contents($file['absolute']);
             if ($content === false) {
                 continue;
+            }
+
+            if (in_array($file['relative'], $renderedPaths, true)) {
+                $content = preg_match('/\A---\R.*?\R---(?:\R|\z)/s', $content, $frontmatter) === 1 ? $frontmatter[0] : '';
             }
 
             foreach ($this->scan($file['relative'], $content) as $leak) {
@@ -79,16 +88,17 @@ final readonly class ConventionTokenLeakScanner
      * follows symlinked emitted files, #88, so a token in a skill whose output is
      * a pre-existing symlink is caught even though sync skipped writing it).
      *
+     * @param  list<string>  $renderedPaths  see {@see scanEmitted()}
      * @return list<Diagnostic>
      */
-    public function errorDiagnostics(string $projectRoot, BoostConfig $config): array
+    public function errorDiagnostics(string $projectRoot, BoostConfig $config, array $renderedPaths = []): array
     {
         return array_map(
             static fn (TokenLeak $leak): Diagnostic => Diagnostic::error(
                 $leak->path,
                 sprintf('leaked conventions token at %s — %s', $leak->location(), $leak->cause),
             ),
-            $this->scanEmitted($projectRoot, $config),
+            $this->scanEmitted($projectRoot, $config, $renderedPaths),
         );
     }
 

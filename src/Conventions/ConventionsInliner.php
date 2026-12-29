@@ -310,8 +310,8 @@ final readonly class ConventionsInliner
 
     /**
      * Raw `boost:conv` tokens in a prose line, with inline-code spans masked out
-     * (a token shown as inline code is an intentional literal, not a leak). Used
-     * by {@see scanLeaks()}.
+     * (a token shown as inline code is an intentional literal, not a leak). A token
+     * that still has its escape is a literal too. Used by {@see scanLeaks()}.
      *
      * @return list<array{raw: string, path: ?string, mode: ?string}>
      */
@@ -326,6 +326,10 @@ final readonly class ConventionsInliner
 
         $tokens = [];
         foreach ($matches as $m) {
+            if ($m[1] === '\\') {
+                continue;
+            }
+
             $attrs = $this->parseAttributes($m[2]);
             $tokens[] = ['raw' => $m[0], 'path' => $attrs['path'], 'mode' => $attrs['mode']];
         }

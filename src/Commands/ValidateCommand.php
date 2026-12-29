@@ -73,7 +73,7 @@ final class ValidateCommand extends BoostBaseCommand
         // classify (unknown-slot when no schema is composed). Each leak is an
         // error-level diagnostic, so `boost validate --strict` (the CI recipe)
         // hard-fails on a leaked token.
-        $leakDiagnostics = $this->leakDiagnostics($projectRoot, $config, $packages);
+        $leakDiagnostics = $this->leakDiagnostics($projectRoot, $config, $packages, $configFile);
 
         // Skill-dependency checks (`metadata.boost-requires`) over the same
         // resolved universe a sync would ship: malformed = ERROR (authoring-side
@@ -194,11 +194,26 @@ final class ValidateCommand extends BoostBaseCommand
      * classified cause (resolves-but-unrendered → re-sync; resolver error → its
      * message; surviving fence opener → unprocessed-fence remedy).
      *
+     * A hit can also be an escaped token, which is a literal. Only a render tells
+     * the two apart, so a hit costs one check-only sync and a clean scan costs none.
+     *
      * @return list<Diagnostic>
      */
-    private function leakDiagnostics(string $projectRoot, BoostConfig $config, InstalledPackages $packages): array
+    private function leakDiagnostics(string $projectRoot, BoostConfig $config, InstalledPackages $packages, ?string $configFile): array
     {
-        return ConventionTokenLeakScanner::fromConfig($packages, $config)->errorDiagnostics($projectRoot, $config);
+        $scanner = ConventionTokenLeakScanner::fromConfig($packages, $config);
+        $leaks = $scanner->errorDiagnostics($projectRoot, $config);
+        if ($leaks === []) {
+            return [];
+        }
+
+        try {
+            $result = SyncEngine::default($packages, $configFile)->sync($projectRoot, checkOnly: true);
+        } catch (Throwable) {
+            return $leaks;
+        }
+
+        return $scanner->errorDiagnostics($projectRoot, $config, $result->renderedPaths());
     }
 
     /**

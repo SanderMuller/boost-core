@@ -39,7 +39,7 @@ final readonly class GuidanceWriter
     /**
      * @param  list<Guideline>  $resolvedGuidelines
      * @param  list<KeepReason>  $skillKeepReasons  conventions keep-reasons already collected from skills
-     * @return array{writes: list<WrittenFile>, diagnostics: list<Diagnostic>, ownedGuidancePaths: list<string>, emittedGuidancePaths: list<string>, conventionsErrors: list<string>, conventionsKeepReasons: list<KeepReason>, conventionsBlockKept: bool, conventionsEvaluated: bool}
+     * @return array{writes: list<WrittenFile>, diagnostics: list<Diagnostic>, ownedGuidancePaths: list<string>, emittedGuidancePaths: list<string>, conventionsErrors: list<string>, conventionsKeepReasons: list<KeepReason>, conventionsBlockKept: bool, conventionsEvaluated: bool, unchangedGuidancePaths: list<string>}
      *   `ownedGuidancePaths` = relative paths boost wrote with NON-empty content
      *   this sync (boost-owned guidance), for recording in the new manifest so a
      *   later empty sync can prove ownership + converge. Excludes preserved
@@ -61,6 +61,8 @@ final readonly class GuidanceWriter
         $diagnostics = [];
         /** @var list<string> $ownedGuidancePaths */
         $ownedGuidancePaths = [];
+        /** @var list<string> $unchangedGuidancePaths */
+        $unchangedGuidancePaths = [];
         /** @var list<string> $conventionsErrors */
         $conventionsErrors = [];
 
@@ -81,7 +83,7 @@ final readonly class GuidanceWriter
             // No ownedGuidancePaths reported on this gate — the render failed,
             // so the manifest write is skipped at the call site anyway (the
             // prior manifest stays last-known-good).
-            return ['writes' => $writes, 'diagnostics' => $diagnostics, 'ownedGuidancePaths' => [], 'emittedGuidancePaths' => [], 'conventionsErrors' => $conventionsErrors, 'conventionsKeepReasons' => [], 'conventionsBlockKept' => false, 'conventionsEvaluated' => false];
+            return ['writes' => $writes, 'diagnostics' => $diagnostics, 'ownedGuidancePaths' => [], 'emittedGuidancePaths' => [], 'conventionsErrors' => $conventionsErrors, 'conventionsKeepReasons' => [], 'conventionsBlockKept' => false, 'conventionsEvaluated' => false, 'unchangedGuidancePaths' => []];
         }
 
         $guidanceFiles = $this->collectGuidanceFiles($config, $resolvedGuidelines, $conventionsPass->section());
@@ -177,7 +179,9 @@ final readonly class GuidanceWriter
             }
 
             $written = $this->writer->write($projectRoot, new PendingWrite($file, $migration['content']), $checkOnly);
-            if ($written->action !== WriteAction::UNCHANGED) {
+            if ($written->action === WriteAction::UNCHANGED) {
+                $unchangedGuidancePaths[] = $file;
+            } else {
                 $writes[] = $written;
             }
 
@@ -202,7 +206,7 @@ final readonly class GuidanceWriter
             }
         }
 
-        return ['writes' => $writes, 'diagnostics' => $diagnostics, 'ownedGuidancePaths' => $ownedGuidancePaths, 'emittedGuidancePaths' => $emittedGuidancePaths, 'conventionsErrors' => $conventionsErrors, 'conventionsKeepReasons' => $conventionsKeepReasons, 'conventionsBlockKept' => $conventionsBlockKept, 'conventionsEvaluated' => true];
+        return ['writes' => $writes, 'diagnostics' => $diagnostics, 'ownedGuidancePaths' => $ownedGuidancePaths, 'emittedGuidancePaths' => $emittedGuidancePaths, 'conventionsErrors' => $conventionsErrors, 'conventionsKeepReasons' => $conventionsKeepReasons, 'conventionsBlockKept' => $conventionsBlockKept, 'conventionsEvaluated' => true, 'unchangedGuidancePaths' => $unchangedGuidancePaths];
     }
 
     /**

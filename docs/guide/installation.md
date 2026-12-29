@@ -11,7 +11,9 @@ composer require --dev sandermuller/package-boost-laravel    # Laravel package
 composer require --dev sandermuller/boost-core               # the bare engine
 ```
 
-Every family package requires PHP 8.3 or later.
+`boost-core` 1.16 and `package-boost-php` 1.1 require PHP 8.4 or later. The other
+family packages require PHP 8.3 or later. On PHP 8.3, Composer installs the last
+releases that support it.
 
 ## First run
 

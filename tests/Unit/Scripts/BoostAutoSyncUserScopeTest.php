@@ -108,7 +108,7 @@ it('runs the sync and writes the sentinel on the first syncUserScopeOnce call', 
     $xdg = sys_get_temp_dir() . '/boost-uss-xdg-' . bin2hex(random_bytes(8));
 
     try {
-        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
+        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
             // `$packageName` only has to be an installed package — its version
             // keys the sentinel. boost-core itself is always installed here.
             $ran = BoostAutoSync::syncUserScopeOnce($pkg, 'sandermuller/boost-core');
@@ -136,7 +136,7 @@ it('skips the sync on a second syncUserScopeOnce call once the sentinel exists',
     $xdg = sys_get_temp_dir() . '/boost-uss-xdg-' . bin2hex(random_bytes(8));
 
     try {
-        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg): void {
+        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg): void {
             expect(BoostAutoSync::syncUserScopeOnce($pkg, 'sandermuller/boost-core'))->toBeTrue()
                 ->and(BoostAutoSync::syncUserScopeOnce($pkg, 'sandermuller/boost-core'))->toBeFalse();
         });
@@ -151,7 +151,7 @@ it('keys the sentinel path by version — a version bump yields a fresh, unmatch
     $xdg = sys_get_temp_dir() . '/boost-uss-xdg-' . bin2hex(random_bytes(8));
 
     try {
-        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
+        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
             BoostAutoSync::syncUserScopeOnce($pkg, 'sandermuller/boost-core');
 
             $version = (string) InstalledVersions::getPrettyVersion('sandermuller/boost-core');
@@ -231,7 +231,7 @@ it('does not write the sentinel when the sync fails — so the next call retries
     $xdg = sys_get_temp_dir() . '/boost-uss-xdg-' . bin2hex(random_bytes(8));
 
     try {
-        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
+        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
             // No composer.json → the sync fails. It still ran (→ true), but the
             // sentinel must stay absent so a later invocation retries.
             expect(BoostAutoSync::syncUserScopeOnce($pkg, 'sandermuller/boost-core'))->toBeTrue()
@@ -249,7 +249,7 @@ it('degrades to an ungated sync when the package version cannot be resolved', fu
     $xdg = sys_get_temp_dir() . '/boost-uss-xdg-' . bin2hex(random_bytes(8));
 
     try {
-        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
+        withUserScopeEnv(['XDG_CACHE_HOME' => $xdg, 'HOME' => $xdg, 'BOOST_SKIP_AUTOSYNC' => null], function () use ($pkg, $xdg): void {
             // An uninstalled package has no resolvable version → no sentinel
             // → every call re-syncs rather than being gated.
             expect(BoostAutoSync::syncUserScopeOnce($pkg, 'nonexistent/package'))->toBeTrue()

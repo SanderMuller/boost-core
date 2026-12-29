@@ -4,7 +4,7 @@
 composer require --dev sandermuller/package-boost-php
 ```
 
-PHP 8.3 or later. `sandermuller/boost-core` (the sync engine) and
+PHP 8.4 or later. `sandermuller/boost-core` (the sync engine) and
 `stolt/lean-package-validator` (the `lean` command's checker) come in
 transitively. Do **not** require `boost-core` separately: one package is the whole
 install, and the auto-sync callback lives under this package's own namespace, so

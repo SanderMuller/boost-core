@@ -4,6 +4,18 @@ Breaking changes per major/minor bump.
 
 > **Standing note — a `composer update` can produce a guidance-file diff to commit.** Since 0.12 the agent-guidance files (today `AGENTS.md`/`GEMINI.md`) are boost-owned but **tracked** (committed, not gitignored), and the post-install/update hook runs a sync. So when a dependency update changes synced content (a vendor ships a new skill/guideline, or boost-core's own output changes), the next `composer update` rewrites those tracked files → a dirty working tree you commit alongside the dependency bump. This is expected, not drift: the sync is a no-op when nothing changed (so the tree only goes dirty on a real content change), and the diff is reviewable. Commit it as part of the update.
 
+## 1.15 → 1.16
+
+### PHP 8.4 is the minimum
+
+boost-core 1.16 requires PHP 8.4. On PHP 8.3, Composer keeps 1.15 installed.
+
+### Conventions tokens in subagents are filled in
+
+`boost sync` now resolves a `boost:conv` token in a subagent body. Earlier versions
+copied it as it was. A token that does not resolve now fails the sync, so correct its
+path or give it a visible default.
+
 ## 1.12 → 1.13
 
 ### User-scope skills are flat and end in `-user`

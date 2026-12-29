@@ -5,7 +5,28 @@ All notable changes to `sandermuller/boost-core` will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased](https://github.com/sandermuller/boost-core/compare/1.15.2...HEAD)
+## [Unreleased](https://github.com/sandermuller/boost-core/compare/1.16.0...HEAD)
+
+## [1.16.0](https://github.com/sandermuller/boost-core/compare/1.15.2...1.16.0) - 2026-12-29
+
+### Breaking
+
+- PHP 8.4 is now the minimum (#16). On PHP 8.3, Composer keeps `boost-core` 1.15 installed.
+- A `boost:conv` token in a subagent body that does not resolve now fails `boost sync` (#25). Earlier versions copied the token as it was. Correct its path, or give it a visible default:
+  ```markdown
+  Search <!--boost:conv path="github.repo" mode="inline"-->this repository<!--boost:conv:end--> only.
+  ```
+
+### Added
+
+- `boost sync` fills in `boost:conv` tokens in subagent bodies, with the values from `boost.php` (#25).
+
+### Changed
+
+- `boost sync --check`, `boost validate` and `boost doctor` now report leaked tokens in synced subagents (#25).
+- `boost validate` now warns about legacy `$.slot` references in synced subagents (#25).
+
+**Full changelog:** https://github.com/SanderMuller/boost-core/compare/1.15.2...1.16.0
 
 ## [1.15.2](https://github.com/sandermuller/boost-core/compare/1.15.1...1.15.2) - 2026-12-03
 

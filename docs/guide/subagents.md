@@ -95,6 +95,22 @@ an instruction the subagent follows rather than a boundary around it. A package
 shipping a review subagent into somebody else's repository is where an
 overclaimed boundary costs the most.
 
+## Project settings in the body
+
+A subagent body can use the same [conventions tokens](./conventions.md) as a skill,
+from boost-core 1.16. `boost sync` writes the value into the emitted file:
+
+```markdown
+Search only the project <!--boost:conv path="github.repo" mode="inline"-->of this repository<!--boost:conv:end-->.
+```
+
+- Use the paired form with a visible default. An older engine copies the body as it
+  is, and the agent then reads the default.
+- A token in the frontmatter is not filled in.
+- The value is always the one in `boost.php`. The per-developer conventions files
+  apply to skills only.
+- A token that fails to resolve fails `boost sync --check` and `boost validate --strict`.
+
 ## Filtering and dependencies
 
 Subagents follow the skill rules exactly:

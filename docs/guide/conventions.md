@@ -8,7 +8,7 @@ Project Conventions is a JSONSchema-based slot fill-in that closes that gap:
 
 - A **vendor** declares the slots it needs in `resources/boost/conventions-schema.json`.
 - A **consumer** fills them in `boost.php` via `->withConventions([...])`.
-- `boost sync` validates the values and makes them available to skills and guidelines.
+- `boost sync` validates the values and makes them available to skills, subagents and guidelines.
 
 `boost.php` is the single source of truth. The relevant frozen formats (the
 `boost:conv` token, the schema-version handshake, the `render` annotation) are
@@ -33,7 +33,7 @@ fails sync) and render after the primary `boost sync` / `boost where` output.
 
 ### 1. Inline tokens (preferred)
 
-A skill or guideline references a slot with a render-time token, and `boost sync`
+A skill, subagent or guideline references a slot with a render-time token, and `boost sync`
 resolves the value INTO the emitted file, so the value lives next to the
 instruction, loaded on demand with the skill:
 

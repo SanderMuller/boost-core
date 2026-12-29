@@ -715,10 +715,11 @@ final readonly class SyncEngine
         $conventionsPass = ConventionsPass::build($this->installedPackages, $config, (new LocalConventionsLoader())->loadFor($configPath, $gitignoreManaged));
         $skillInline = $conventionsPass->inlineSkills($resolvedSkills);
         $resolvedSkills = $skillInline['skills'];
+        $subagentInline = $conventionsPass->inlineSubagents(SubagentPipeline::emittable($this->agentTargets, $config, $subagents->subagents));
         /** @var list<Diagnostic> $conventionsDiagnostics */
-        $conventionsDiagnostics = [...$conventionsPass->diagnostics(), ...$skillInline['selfCheck']];
+        $conventionsDiagnostics = [...$conventionsPass->diagnostics(), ...$skillInline['selfCheck'], ...$subagentInline['selfCheck']];
         /** @var list<string> $conventionsErrors */
-        $conventionsErrors = $skillInline['errors'];
+        $conventionsErrors = [...$skillInline['errors'], ...$subagentInline['errors']];
         $conventionsRequiresRuntime = $skillInline['requiresRuntime'];
         $conventionsInlinedAny = $skillInline['inlinedAny'];
 
@@ -795,7 +796,7 @@ final readonly class SyncEngine
             $resolvedSkills,
             $resolvedGuidelines,
             $resolvedCommands,
-            $subagents->subagents,
+            $subagentInline['subagents'],
             $droppedSkillNames,
             $checkOnly,
             $guidelineRenderErrors,

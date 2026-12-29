@@ -77,6 +77,15 @@ final readonly class LocalConventionsSandbox
         file_put_contents($this->root . '/.ai/skills/check/SKILL.md', "---\nname: check\ndescription: Check the app.\n---\n" . $body);
     }
 
+    public function writeSubagent(string $body): void
+    {
+        if (! is_dir($this->root . '/.ai/subagents')) {
+            mkdir($this->root . '/.ai/subagents', 0o755, true);
+        }
+
+        file_put_contents($this->root . '/.ai/subagents/reviewer.md', "---\nname: reviewer\ndescription: Reviews.\n---\n" . $body);
+    }
+
     /**
      * @param  string  $dir  '' for the project root, or a sub-directory such as `.config`
      */
@@ -127,6 +136,11 @@ final readonly class LocalConventionsSandbox
     public function skill(): string
     {
         return (string) file_get_contents($this->root . '/.claude/skills/check/SKILL.md');
+    }
+
+    public function subagent(): string
+    {
+        return (string) file_get_contents($this->root . '/.claude/agents/boost/host/reviewer.md');
     }
 
     public function guidance(): string

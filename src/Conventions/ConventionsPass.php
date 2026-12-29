@@ -4,6 +4,7 @@ namespace SanderMuller\BoostCore\Conventions;
 
 use SanderMuller\BoostCore\Config\BoostConfig;
 use SanderMuller\BoostCore\Skills\Skill;
+use SanderMuller\BoostCore\Skills\Subagent;
 use SanderMuller\BoostCore\Sync\InstalledPackages;
 use SanderMuller\BoostCore\Sync\SyncManifest;
 
@@ -191,6 +192,34 @@ final readonly class ConventionsPass
         }
 
         return ['skills' => $out, 'requiresRuntime' => $requiresRuntime, 'errors' => $errors, 'inlinedAny' => $inlinedAny, 'selfCheck' => $selfCheck, 'keepReasons' => $keepReasons];
+    }
+
+    /**
+     * Inline conventions tokens into each subagent body, from the project values.
+     *
+     * A subagent never decides whether the tracked `## Project Conventions`
+     * block stays: its errors fail `sync --check`, and nothing else is reported
+     * to the drop gate.
+     *
+     * @param  list<Subagent>  $subagents
+     * @return array{subagents: list<Subagent>, errors: list<string>, selfCheck: list<Diagnostic>}
+     */
+    public function inlineSubagents(array $subagents): array
+    {
+        $out = [];
+        /** @var list<string> $errors */
+        $errors = [];
+        /** @var list<Diagnostic> $selfCheck */
+        $selfCheck = [];
+
+        foreach ($subagents as $subagent) {
+            $result = $this->inliner->inline($subagent->body);
+            $errors = [...$errors, ...$result->errors];
+            $selfCheck = [...$selfCheck, ...$this->selfCheck('subagent: ' . $subagent->name, $result->body)];
+            $out[] = $subagent->withBody($result->body);
+        }
+
+        return ['subagents' => $out, 'errors' => $errors, 'selfCheck' => $selfCheck];
     }
 
     /**

@@ -20,13 +20,14 @@ use Symfony\Component\Finder\Finder;
  *
  * Scope = the surfaces the inliner writes tokens INTO: per-agent guidance files
  * (CLAUDE.md / AGENTS.md / GEMINI.md) + per-agent emitted skill files
- * (`<skillsDir>/**​/SKILL.md`), for the active agent set only. Includes gitignored
+ * (`<skillsDir>/**​/SKILL.md`) + the subagents boost wrote (`<agentsDir>/boost/**​/*.md`,
+ * never a hand-written one above it), for the active agent set only. Includes gitignored
  * per-agent copies (`.claude/skills/**`, …) — a leak there is invisible to a
  * tracked-files-only grep but is exactly what a consumer's agent reads (6tizs57y).
  *
  * Deliberately EXCLUDES `.ai/` sources (they legitimately carry tokens) and agent
  * command directories (commands are not a conventions-inlining target — the
- * inliner only runs over skills + guidelines, so a token in a command never
+ * inliner only runs over skills, subagents + guidelines, so a token in a command never
  * resolves and is a separate, out-of-scope concern).
  *
  * @internal
@@ -84,6 +85,14 @@ final readonly class EmittedAgentFiles
             foreach ($this->skillFiles($root, $target->skillsDirectoryRelative()) as $relative => $absolute) {
                 $byRelative[$relative] = $absolute;
             }
+
+            $subagents = $target->subagentsDirectoryRelative();
+            if ($subagents !== null) {
+                $boostSubagents = $subagents . '/' . AgentTarget::SUBAGENT_BOOST_SEGMENT;
+                if (is_dir($root . '/' . $boostSubagents)) {
+                    $byRelative = [...$byRelative, ...$this->scanFiles($root . '/' . $boostSubagents, $boostSubagents, '*.md')];
+                }
+            }
         }
 
         ksort($byRelative);
@@ -110,7 +119,7 @@ final readonly class EmittedAgentFiles
         // Real-file skills under the tree. Links are NOT followed here: a cyclic
         // symlink beneath the skills root (e.g. `<skill>/loop -> ..`) would make
         // recursive link-following spin forever, so the broad walk stays link-free.
-        $files = $this->scanSkillFiles($skillsDir, $skillsDirRelative);
+        $files = $this->scanFiles($skillsDir, $skillsDirRelative, AgentTarget::SKILL_FILE);
 
         // A host shadow is often a user-placed directory symlink at the immediate
         // skill level (`.claude/skills/<name> -> ../../.ai/skills/<name>`). boost
@@ -121,7 +130,7 @@ final readonly class EmittedAgentFiles
         // links — a cycle in the target cannot loop). Report each SKILL.md under
         // its EMITTED path, not the resolved `.ai/` realpath.
         foreach ($this->immediateSymlinkedDirs($skillsDir) as $name => $target) {
-            foreach ($this->scanSkillFiles($target, $skillsDirRelative . '/' . $name) as $relative => $absolute) {
+            foreach ($this->scanFiles($target, $skillsDirRelative . '/' . $name, AgentTarget::SKILL_FILE) as $relative => $absolute) {
                 $files[$relative] = $absolute;
             }
         }
@@ -130,18 +139,18 @@ final readonly class EmittedAgentFiles
     }
 
     /**
-     * SKILL.md files under $dir (recursively), WITHOUT following symlinks, keyed by
+     * Files named $name under $dir (recursively), WITHOUT following symlinks, keyed by
      * `<relativePrefix>/<pathname>` => absolute realpath.
      *
      * @return array<string, string>
      */
-    private function scanSkillFiles(string $dir, string $relativePrefix): array
+    private function scanFiles(string $dir, string $relativePrefix, string $name): array
     {
         $files = [];
         $finder = (new Finder())
             ->files()
             ->in($dir)
-            ->name(AgentTarget::SKILL_FILE)
+            ->name($name)
             ->ignoreDotFiles(false);
 
         foreach ($finder as $file) {

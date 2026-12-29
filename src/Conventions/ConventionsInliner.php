@@ -3,7 +3,7 @@
 namespace SanderMuller\BoostCore\Conventions;
 
 /**
- * Resolves `<!--boost:conv …-->` tokens in a skill/guidance BODY into inlined
+ * Resolves `<!--boost:conv …-->` tokens in a skill/subagent/guidance BODY into inlined
  * convention values at sync time.
  *
  * Token: `<!--boost:conv path="jira.project_key" mode="inline" fallback="ask the user"-->`

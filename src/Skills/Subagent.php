@@ -34,6 +34,20 @@ final readonly class Subagent
         public bool $tagsValid = true,
     ) {}
 
+    public function withBody(string $body): self
+    {
+        return new self(
+            $this->name,
+            $this->description,
+            $this->frontmatter,
+            $body,
+            $this->sourcePath,
+            $this->sourceVendor,
+            $this->tags,
+            $this->tagsValid,
+        );
+    }
+
     public function isHostAuthored(): bool
     {
         return $this->sourceVendor === null;

@@ -46,8 +46,8 @@ final readonly class ConventionTokenLeakScanner
     }
 
     /**
-     * Scan every EMITTED file for the active agent set (guidance + per-agent
-     * SKILL.md, incl. gitignored copies) and return all classified leaks. The
+     * Scan every EMITTED file for the active agent set (guidance, per-agent
+     * SKILL.md + boost-written subagents, incl. gitignored copies) and return all classified leaks. The
      * shared on-disk audit behind `boost doctor` and `boost validate`.
      *
      * @return list<TokenLeak>

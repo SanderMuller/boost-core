@@ -8,7 +8,7 @@ Project Conventions is a JSONSchema-based slot fill-in that closes that gap:
 
 - A **vendor** declares the slots it needs in `resources/boost/conventions-schema.json`.
 - A **consumer** fills them in `boost.php` via `->withConventions([...])`.
-- `boost sync` validates the values and makes them available to skills and guidelines.
+- `boost sync` validates the values and makes them available to skills, subagents and guidelines.
 
 `boost.php` is the single source of truth. The relevant frozen formats (the
 `boost:conv` token, the schema-version handshake, the `render` annotation) are
@@ -33,7 +33,7 @@ fails sync) and render after the primary `boost sync` / `boost where` output.
 
 ### 1. Inline tokens (preferred)
 
-A skill or guideline references a slot with a render-time token, and `boost sync`
+A skill, subagent or guideline references a slot with a render-time token, and `boost sync`
 resolves the value INTO the emitted file, so the value lives next to the
 instruction, loaded on demand with the skill:
 
@@ -82,7 +82,8 @@ isn't in `withAgents(...)`). Before 1.12 this block rendered into `CLAUDE.md`.
 This block is **kept** whenever any live skill or guidance still needs it (a legacy
 `$.slot` reference, an unresolved token, or prose pointing at "the Project
 Conventions section") and **drops** only on positive proof of full migration to
-tokens. A project with no tokens renders the block unchanged.
+tokens. A project with no tokens renders the block unchanged. A subagent never
+keeps the block, so a subagent has to use a token.
 
 Inspect the effective resolved set any time with `boost where --conventions`
 (add `--json` for a machine-readable shape).
@@ -120,7 +121,7 @@ The rules:
   this project declares is ignored silently, because one user file serves many
   projects.
 - **Skills only.** The merged values go into the synced skills, which boost
-  writes to gitignored directories. `AGENTS.md`, `CLAUDE.md` and the
+  writes to gitignored directories. Subagents, `AGENTS.md`, `CLAUDE.md` and the
   `## Project Conventions` block keep the `boost.php` values, so every developer
   and CI produce the same tracked files, and `boost sync --check` gives the same
   result with or without a local file.

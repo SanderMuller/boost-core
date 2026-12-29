@@ -255,8 +255,8 @@ abstract class AgentTarget
      * null), which is the silent skip: a target that cannot use subagents
      * emits nothing and warns nothing, per sync run.
      *
-     * Frontmatter and body pass through verbatim — there is no transpile step,
-     * because a subagent body carries no argument placeholders.
+     * Frontmatter and body are written as given: the engine has already filled
+     * in the conventions tokens, and a body has no argument placeholders.
      *
      * @param  list<Subagent>  $subagents
      * @return list<PendingWrite>

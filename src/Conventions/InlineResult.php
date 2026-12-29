@@ -3,7 +3,7 @@
 namespace SanderMuller\BoostCore\Conventions;
 
 /**
- * Outcome of inlining convention tokens into one skill/guidance body.
+ * Outcome of inlining convention tokens into one skill/subagent/guidance body.
  *
  *  - `$body` — the body with resolved tokens spliced in (errored/skipped tokens
  *    left as-is).

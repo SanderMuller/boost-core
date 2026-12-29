@@ -70,6 +70,25 @@ it('enumerates guidance + per-agent skills for active agents, excluding sources'
     }
 });
 
+it('scans the subagents boost wrote, and not a hand-written one', function (): void {
+    $dir = emittedFilesTempProject();
+    mkdir($dir . '/.claude/agents/boost/acme__pack', 0o755, recursive: true);
+    file_put_contents($dir . '/.claude/agents/boost/acme__pack/reviewer.md', "---\nname: reviewer\n---\nBody.\n");
+    file_put_contents($dir . '/.claude/agents/mine.md', "---\nname: mine\n---\nBody.\n");
+
+    try {
+        $files = EmittedAgentFiles::default()->forConfig($dir, emittedFilesConfig([Agent::CLAUDE_CODE]));
+        $relatives = array_map(static fn (array $f): string => $f['relative'], $files);
+
+        expect($relatives)->toContain('.claude/agents/boost/acme__pack/reviewer.md')
+            ->toContain('AGENTS.md')
+            ->toContain('.claude/skills/foo/SKILL.md')
+            ->not->toContain('.claude/agents/mine.md');
+    } finally {
+        emittedFilesCleanup($dir);
+    }
+});
+
 it('returns nothing when no agents are active', function (): void {
     $dir = emittedFilesTempProject();
 

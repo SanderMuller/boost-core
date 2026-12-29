@@ -44,6 +44,19 @@ final readonly class SubagentPipeline
     }
 
     /**
+     * The subagents a sync will write: none when no configured agent takes them.
+     * A broken conventions token in one must not fail such a sync.
+     *
+     * @param  list<AgentTarget>  $agentTargets
+     * @param  list<Subagent>  $subagents
+     * @return list<Subagent>
+     */
+    public static function emittable(array $agentTargets, BoostConfig $config, array $subagents): array
+    {
+        return self::canEmit($agentTargets, $config) ? $subagents : [];
+    }
+
+    /**
      * @param  list<Subagent>  $subagents  Everything the package ships, unfiltered.
      *
      * @throws DuplicateSubagentNameException

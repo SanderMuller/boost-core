@@ -7,6 +7,12 @@ import { areas, link, packageAreas, pages } from './pages'
 const SITE_URL = 'https://sandermuller.github.io/boost-core'
 const DESCRIPTION = 'AI agent configuration sync for PHP projects. Author skills, guidelines, and commands once in .ai/, and publish them to ten agents.'
 
+/** Not in pages.ts: it is not part of the reading order or the llms.txt index. */
+const aboutGroup = {
+    text: 'About',
+    items: [{ text: 'About the author', link: '/about' }],
+}
+
 /**
  * One sidebar per area, keyed on the area's route prefix. A reader inside a
  * package section sees that package's pages only, plus two fixed groups: the
@@ -39,8 +45,13 @@ const sidebar = Object.fromEntries(areas.map((area) => {
         })
     }
 
+    groups.push(aboutGroup)
+
     return [`/${area.base}/`, groups]
 }))
+
+// The about page belongs to no area, so it shows the guide's sidebar.
+sidebar['/about'] = sidebar['/guide/']
 
 export default defineConfig({
     title: 'boost',
